@@ -59,24 +59,34 @@ Policy flags: `!` in a headline, more than one `!` in a description, repeated pu
 ## Facebook tab: Meta feed ads
 
 ### What you get
-- One preview card per hook (primary text option), with a **See more** cut-off, your image, headline, domain and CTA button.
+- A preview card for **every hook × headline combination** (2 hooks and 3 headlines give 6 cards), each labelled like *Hook ii + Headline 3*. Pick a single headline to narrow it down.
+- A **See more** cut-off, your image, headline, domain and CTA button on each card.
 - An **Angle** picker when you paste several rows.
-- An editable "Check what was read" panel, so you can fix anything the parser got wrong without touching the source.
-- Meta's standard CTA buttons (Book Now, Learn More, Sign Up, Get Quote and more).
+- An editable "Check what was read" panel, so you can fix anything without touching the source.
+- A clear warning naming the row and the missing parts if a row can't be read.
 
-### Input formats it understands
-The expected columns are **angle, hooks, headlines, body, closing line, notes**. Notes are never shown in the ad.
+### Input format
+Copy one row per angle from your sheet, with six columns:
 
-| Format | Notes |
-| --- | --- |
-| Copied from Google Sheets or Excel | Quoted multi-line cells, tabs and `""` inside cells are handled |
-| Plain tab-separated rows | Rows start with `T1`, `T2`, … so multi-line cells stay together |
-| Header row | `Angle, Hooks, Headlines, Body, Closing, Notes`, in any order. `Primary text` and `CTA` are recognised |
-| Markdown table | `<br>` inside a cell is read as a new line |
-| Labelled blocks | `Hooks:`, `Headlines:`, `Body:`, `Closing line:`, `Notes:` |
-| Free text | Falls back to finding `i)`, `ii)` hooks and `1.`, `2.` headlines |
+| Angle | Hook | Headlines | Body | Closing line | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `A2 Distance` | One hook, or alternatives marked `i)` `ii)` | `1.` `2.` `3.` | Main text | Final line | Not shown in the ad |
 
-Options inside a cell can be marked with `i) ii)`, `1. 2.`, `Hook 1:`, `Headline 1:`, bullets (`-`, `•`), or one per line.
+Example (columns separated by tabs):
+
+```
+A2 Distance	How we help couples stay together in Australia - without the heartbreak of long distance: partner visa support	1. Plan Beyond the Video Calls
+
+2. Less Long Distance, More Us
+
+3. Compare Your Partner Visa Pathway	Video calls are not a life together. We help you plan a partner visa with that in mind. MARN 1688088.	Get your free first chat and plan for more time in the same place.	Familiar language (video calls); Authority (MARN); Benefits (free chat)
+```
+
+- **Hooks:** `i)` `ii)` (or `i.` `ii:`) mark alternative hooks, and each one is combined with every headline. Without markers, the whole cell is one hook; blank lines separate alternatives.
+- **Headlines:** `1.` `2.` `3.` or `1)`, bullets, or one per line.
+- **Columns:** tabs, as copied from Google Sheets or Excel (quoted multi-line cells are handled). If the tabs turned into spaces, 3 or more spaces separate columns.
+- **Rows:** each row starts with its angle code (`A1`, `A2`, `T1`…), so line breaks inside cells don't split a row.
+- **Header row (optional):** `Angle, Hook, Headlines, Body, Closing line, Notes` in any order. `Primary text` and `CTA` are also recognised.
 
 ### Checks
 | Rule | Guide |
@@ -99,7 +109,15 @@ This tool gives an **approximation**. Google chooses which headlines and descrip
 
 ```
 index.html   the whole app: markup, styles and script
+tests/       parser and check tests (run in a simulated browser)
 README.md    this file
+```
+
+## Running the tests
+
+```bash
+npm install
+npm test
 ```
 
 ## Roadmap ideas

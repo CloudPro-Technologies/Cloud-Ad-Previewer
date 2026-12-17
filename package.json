@@ -1,0 +1,10 @@
+{
+  "name": "cloud-ad-previewer",
+  "private": true,
+  "scripts": {
+    "test": "node tests/google.test.js && node tests/facebook.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}

@@ -33,6 +33,7 @@ td{border-top:1px solid #eee;padding:5px 4px;vertical-align:top}
 .bad{color:#d93025;font-weight:bold}.warn{color:#b06000;font-weight:bold}
 .paths{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 td.why{font-size:12px;color:#5f6368}
+.combo{font-size:12px;font-weight:bold;color:#5f6368;margin-bottom:4px}
 #warn{font-size:13px;color:#d93025;margin-top:8px}
 [hidden]{display:none!important}
 .fbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
@@ -87,15 +88,20 @@ D2: MARA registered agents (MARN 1688088) check your proof before you lodge. No 
 <main id="facebook" hidden>
 <section>
 <h2>1. Paste your rows from the sheet</h2>
-<textarea id="fsrc">T1 Live together	i) Partner visa help for couples ready to stop putting life on hold and start life together in Australia.
+<textarea id="fsrc">A1 Live together	i) Partner visa help for couples ready to stop putting life on hold and start life together in Australia.
 
 ii) Partner visa help for couples ready to leave the waiting behind and start life together in Australia.	1. Start Your Life Together In Australia
 
 2. Plan Your Life Under One Roof
 
-3. Ready to Live Together? Start Here	We plan your partner visa with you and verify your proof before you lodge. MARA registered agents, MARN 1688088.	Book a free first chat and take a step towards life under one roof.	Authority (MARN); Benefits (proof check, free chat)</textarea>
+3. Ready to Live Together? Start Here	We plan your partner visa with you and verify your proof before you lodge. MARA registered agents, MARN 1688088.	Book a free first chat and take a step towards life under one roof.	Authority (MARN); Benefits (proof check, free chat)
+A2 Distance	How we help couples stay together in Australia - without the heartbreak of long distance: partner visa support	1. Plan Beyond the Video Calls
+
+2. Less Long Distance, More Us
+
+3. Compare Your Partner Visa Pathway	Video calls are not a life together. We help you plan a partner visa with that in mind. MARN 1688088.	Get your free first chat and plan for more time in the same place.	Familiar language (video calls); Authority (MARN); Benefits (free chat)</textarea>
 <div id="fwarn" style="color:#d93025;font-size:13px"></div>
-<p class="url">Columns: angle, hooks i) ii), headlines 1. 2. 3., body, closing line, notes (not shown in ad).</p>
+<p class="url">One row per angle (A1, A2…). Columns: angle, hook (or hooks i) ii) as alternatives), headlines 1. 2. 3., body, closing line, notes (not shown in ad).</p>
 <label for="angle">Angle</label><select id="angle"></select>
 <details open><summary style="margin-top:12px;cursor:pointer">Check what was read (edit to fix)</summary>
 <label for="e_hooks">Hooks, one per line</label><textarea id="e_hooks" style="height:90px"></textarea>
@@ -113,7 +119,7 @@ ii) Partner visa help for couples ready to leave the waiting behind and start li
 <p class="url" id="note"></p>
 </section>
 <section>
-<h2>2. Preview: one ad per hook</h2>
+<h2>2. Preview: each hook with each headline</h2>
 <div class="fbs" id="ads"></div>
 <p class="url">Approximation only. Cut-off points vary by placement and screen.</p>
 </section>
@@ -251,13 +257,12 @@ parse();
 const PRIMARY=125,HEAD=27,HEAD_CUT=40,OPTIONS=5;
 let rows=[],img='';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-const clean=c=>(c||'').trim().replace(/^[|"“\s]+|[|"”\s]+$/g,'').replace(/""/g,'"').replace(/[ \t]*\n\s*/g,' ').trim();
-const SEP=/\t|\n+| {3,}|\s*\|\s*/;
+const clean=c=>(c||'').replace(/\s+/g,' ').trim();
 // finds markers in order (i, ii, iii or 1, 2, 3) so numbers inside sentences are ignored
-function marks(text,labels,from){
-  const out=[];
+function marks(text,labels){
+  const out=[];let from=0;
   for(const label of labels){
-    const re=new RegExp('(^|[\\s|"(])(?:'+label+')(?=\\s*\\S)','ig');re.lastIndex=from;
+    const re=new RegExp('(^|\\s)(?:'+label+')(?=\\s*\\S)','ig');re.lastIndex=from;
     const m=re.exec(text);if(!m)break;
     out.push({start:m.index+m[1].length,end:re.lastIndex});from=re.lastIndex;
   }
@@ -265,21 +270,20 @@ function marks(text,labels,from){
 }
 const HOOKS=['i','ii','iii','iv','v'].map((r,n)=>r+'\\s?[).:]|(?:hook|primary text)\\s*'+(n+1)+'\\s*[:).-]');
 const HEADS=[1,2,3,4,5].map(n=>n+'\\s?[).](?!\\d)|headline\\s*'+n+'\\s*[:).-]');
-const CTA=/^(book|get|start|call|message|contact|click|tap|learn|claim|schedule|send|speak|chat|enquire|apply|take|find)\b/i;
-const NOTE=/^(authority|benefits?|urgency|scarcity|social proof|trust|proof|lever|emotion)\b.*[(;:]/i;
-const slices=(t,m,end)=>m.map((x,i)=>clean(t.slice(x.end,i+1<m.length?m[i+1].start:end))).filter(Boolean);
 const lines=c=>(c||'').split(/\n+/).map(clean).filter(Boolean);
-// splits one cell into its options: by the preferred markers, then the other kind, then one per line (bullets dropped)
-function items(cell,order){
-  for(const labels of order){const m=marks(cell,labels,0);if(m.length)return slices(cell,m,cell.length);}
-  return lines(cell.replace(/^[ \t]*(?:[-*•▪◦]|\d{1,2}[.)])[ \t]+/gm,''));
+// splits one cell into its options: by its markers (1. 2. or i) ii)), else by bullets or line breaks
+function items(cell,labels,split){
+  const m=marks(cell,labels);
+  if(m.length)return m.map((x,i)=>clean(cell.slice(x.end,i+1<m.length?m[i+1].start:cell.length))).filter(Boolean);
+  return cell.replace(/^[ \t]*[-*•▪◦][ \t]+/gm,'\n\n').split(split).map(clean).filter(Boolean);
 }
-const ROW=/^[ \t"|>*•-]*T\s?\d{1,2}\b/i;
+// a new row starts with its angle code, e.g. "A2 Distance"
+const ROW=/^[ \t"]*[A-Z]{1,2}\d{1,3}[ \t]+\S/;
 // splits a sheet paste into rows of cells; quoted cells may hold tabs and new lines ("" is a quote)
 function records(src){
   const out=[],quoted=/(?:^|\t)"[^"\t]*\n/.test(src);
-  let row=[''],q=false,start=0;
-  const push=i=>{if(row.join('').trim())out.push({cells:row,raw:src.slice(start,i)});row=[''];start=i+1;};
+  let row=[''],q=false;
+  const push=()=>{if(row.join('').trim())out.push(row);row=[''];};
   for(let i=0;i<src.length;i++){
     const ch=src[i],c=row.length-1;
     if(q){
@@ -291,82 +295,35 @@ function records(src){
     }
     if(ch==='"'&&!row[c].trim()){q=true;row[c]='';}
     else if(ch==='\t')row.push('');
-    else if(ch==='\n'&&(row.length>=6||(quoted&&row.length>1)||ROW.test(src.slice(i+1,i+12))))push(i);
+    else if(ch==='\n'&&(row.length>=6||(quoted&&row.length>1)||ROW.test(src.slice(i+1,i+40))))push();
     else row[c]+=ch;
   }
-  push(src.length);
+  push();
   return out;
 }
-// a header row tells us which column is which
+// an optional header row says which column is which
 const COLS=[['angle',/angle|theme|concept/],['hooks',/hook|primary|opening/],['heads',/headline|title/],['body',/body|main|copy|description/],['close',/clos|cta|call to action|sign.?off/],['note',/note|lever|why|rationale|comment/]];
 function header(cells){
   const map={};
   cells.forEach((c,i)=>{c=c.trim().toLowerCase();if(c.length>40)return;const f=COLS.find(([k,re])=>!(k in map)&&re.test(c));if(f)map[f[0]]=i;});
   return Object.keys(map).length>=3?map:null;
 }
-const fromCells=(c,map)=>{
-  const g=k=>c[map[k]]??'';
-  return {angle:clean(g('angle')),hooks:items(g('hooks'),[HOOKS,HEADS]),heads:items(g('heads'),[HEADS,HOOKS]),body:clean(g('body')),close:clean(g('close')),note:clean(g('note'))};
-};
-const SECT=/^[ \t]*(hooks?|primary texts?|headlines?|body|main text|clos(?:ing|e)(?: line)?|cta|notes?)[ \t]*:[ \t]*/gim;
-function parseRow(chunk){
-  // labelled blocks: "Hooks:", "Headlines:", "Body:", "Closing line:", "Notes:"
-  const secs=[...chunk.matchAll(SECT)];
-  if(secs.length>=2){
-    const r={angle:clean(chunk.slice(0,secs[0].index)),hooks:[],heads:[],body:'',close:'',note:''};
-    secs.forEach((m,i)=>{
-      const t=chunk.slice(m.index+m[0].length,i+1<secs.length?secs[i+1].index:chunk.length),w=m[1].toLowerCase();
-      if(/^(hook|primary)/.test(w))r.hooks=items(t,[HOOKS,HEADS]);
-      else if(w.startsWith('headline'))r.heads=items(t,[HEADS,HOOKS]);
-      else if(/^(clos|cta)/.test(w))r.close=clean(t);
-      else if(w.startsWith('note'))r.note=clean(t);
-      else r.body=clean(t);
-    });
-    return r;
-  }
-  const hm=marks(chunk,HOOKS,0),nm=marks(chunk,HEADS,hm.length?hm[hm.length-1].end:0);
-  const cells=chunk.split(/\t|\s*\|\s*/).map(c=>c.trim()).filter(Boolean);
-  if(!hm.length&&!nm.length){
-    const c=cells.length>2?cells:chunk.split(/\n\s*\n/).map(c=>c.trim()).filter(Boolean);
-    return {angle:clean(c[0]),hooks:lines(c[1]),heads:lines(c[2]),body:clean(c[3]),close:clean(c[4]),note:clean(c[5])};
-  }
-  let angle=clean(chunk.slice(0,(hm[0]||nm[0]).start)),hooks=slices(chunk,hm,nm.length?nm[0].start:chunk.length);
-  let heads=slices(chunk,nm.slice(0,-1),nm.length?nm[nm.length-1].start:0),rest=[];
-  if(nm.length){
-    let tail=chunk.slice(nm[nm.length-1].end).replace(/^[\s|"]+/,'');
-    let cut=tail.search(SEP);
-    if((cut<0?tail.length:cut)>45){const m=/\s(?=(?:We|Our|At|MARA|Let|With)\b)/.exec(tail);if(m)cut=m.index;}
-    if(cut>=0){rest=tail.slice(cut).split(SEP).map(clean).filter(Boolean);tail=tail.slice(0,cut);}
-    heads.push(clean(tail));
-  }else if(cells.length>2){
-    const last=hooks.pop()||'',cut=last.indexOf('\t');hooks.push(clean(cut<0?last:last.slice(0,cut)));
-    heads=lines(cells[2]);rest=cells.slice(3).map(clean);
-  }
-  let body='',close='',note='';
-  const tabbed=(chunk.slice(nm.length?nm[nm.length-1].end:0).match(/\t/g)||[]).length;
-  if(tabbed>=3&&rest.length>=2){[body,close,note='']=rest;}
-  else{
-    const notes=rest.filter(x=>NOTE.test(x));
-    let parts=rest.filter(x=>!notes.includes(x)).join(' ').split(/(?<=[.!?])\s+/).filter(Boolean);
-    const n=parts.findIndex(x=>NOTE.test(x)||(x.includes(';')&&x.includes('(')));
-    if(n>=0)notes.push(parts.splice(n).join(' '));
-    let c=-1;parts.forEach((x,i)=>{if(CTA.test(x))c=i;});
-    if(c>=0)close=parts.splice(c,1)[0];
-    body=parts.join(' ');note=notes.join(' ');
-  }
-  return {angle,hooks,heads,body,close,note};
-}
+const ROMAN=['i','ii','iii','iv','v','vi','vii','viii','ix','x'];
+const PARTS={hooks:'hook',heads:'headlines',body:'body',close:'closing line'};
 function fparse(){
-  const src=tidy($('fsrc').value).replace(/^[ \t]*\|?[ \t:|-]{5,}$/gm,'')
-    // markdown table rows become sheet rows; <br> inside a cell is a new line
-    .replace(/^[ \t]*\|(.*?)\|?[ \t]*$/gm,(_,r)=>r.split('|').map(c=>{c=c.trim();return /<br\s*\/?>/i.test(c)?'"'+c.replace(/"/g,'""').replace(/\s*<br\s*\/?>\s*/gi,'\n')+'"':c;}).join('\t'));
+  let src=tidy($('fsrc').value);
+  // tabs that became spaces when copied: 3 or more spaces separate the columns
+  if(!src.includes('\t'))src=src.replace(/ {3,}/g,'\t');
   const recs=records(src);
-  let map=recs.length?header(recs[0].cells):null;
+  let map=recs.length?header(recs[0]):null;
   if(map)recs.shift();
   map=map||{angle:0,hooks:1,heads:2,body:3,close:4,note:5};
-  rows=recs.map(r=>r.cells.length>=4?fromCells(r.cells,map):parseRow(r.raw));
-  const weak=rows.filter(r=>!r.hooks.length||!r.heads.length||!r.body);
-  $('fwarn').textContent=weak.length?'Some parts could not be read. Fix them in the boxes below.':'';
+  rows=recs.map(c=>{
+    const g=k=>c[map[k]]??'';
+    return {angle:clean(g('angle')),hooks:items(g('hooks'),HOOKS,/\n\s*\n/),heads:items(g('heads'),HEADS,/\n/),body:clean(g('body')),close:clean(g('close')),note:clean(g('note'))};
+  });
+  const weak=rows.map(r=>[r.angle,Object.keys(PARTS).filter(k=>!r[k].length).map(k=>PARTS[k])]).filter(([,m])=>m.length);
+  $('fwarn').textContent=weak.map(([a,m])=>(a||'A row')+' is missing: '+m.join(', ')+'. Check the columns are separated by tabs, or fix it below.').join(' ');
   $('angle').replaceChildren(...rows.map((r,i)=>new Option(r.angle||'Row '+(i+1),i)));
   pick();
 }
@@ -381,12 +338,14 @@ function pick(){
 const primary=(r,hook)=>[hook,r.body,r.close].filter(Boolean).join('\n\n');
 function refresh(){
   const r=rows[$('angle').value];
-  $('head').replaceChildren(...(r?r.heads:[]).map((h,i)=>new Option(h,i)));
+  const was=$('head').value;
+  $('head').replaceChildren(new Option('All headlines (every combination)','all'),...(r?r.heads:[]).map((h,i)=>new Option((i+1)+'. '+h,i)));
+  if([...$('head').options].some(o=>o.value===was))$('head').value=was;
   $('fchk').replaceChildren();$('fsum').textContent='';
   if(r){
     r.hooks.forEach((h,i)=>{
       const n=[...primary(r,h)].length;
-      check($('fchk'),'Primary text '+(i+1),h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true);
+      check($('fchk'),'Hook '+ROMAN[i],h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true);
     });
     r.heads.forEach((h,i)=>{
       const n=[...h].length;
@@ -401,7 +360,9 @@ function refresh(){
 function fdraw(){
   const r=rows[$('angle').value];$('ads').replaceChildren();
   if(!r)return;
-  r.hooks.forEach(hook=>{
+  // each hook (i, ii...) is paired with each headline (1, 2...) unless one headline is picked
+  const heads=$('head').value==='all'?r.heads.map((h,i)=>i):[+$('head').value];
+  r.hooks.forEach((hook,hi)=>(heads.length?heads:[-1]).forEach(n=>{
     const card=el('div','fb'),id=el('div','id'),who=el('div');
     who.append(el('div','nm',$('biz').value),el('div','url','Sponsored'));
     id.append(el('div','ico',$('biz').value.trim().charAt(0).toUpperCase()),who);
@@ -412,11 +373,13 @@ function fdraw(){
       txt.append(chars.slice(0,PRIMARY).join('').trimEnd(),more);
     }else txt.textContent=full;
     const pic=el('div','img',img?'':'Your image');if(img)pic.style.backgroundImage='url('+img+')';
-    const foot=el('div','foot'),left=el('div'),head=[...(r.heads[$('head').value]||'')];
+    const foot=el('div','foot'),left=el('div'),head=[...(r.heads[n]||'')];
     left.append(el('span','url',host().replace(/^www\./i,'').toUpperCase()),el('b','',head.length>HEAD_CUT?head.slice(0,HEAD_CUT-1).join('').trimEnd()+'…':head.join('')));
     foot.append(left,el('span','cta',$('btn').value));
-    card.append(id,txt,pic,foot);$('ads').append(card);
-  });
+    const tag=el('div','combo','Hook '+ROMAN[hi]+(n>=0?' + Headline '+(n+1):''));
+    const wrap=el('div');wrap.append(tag,card);
+    card.append(id,txt,pic,foot);$('ads').append(wrap);
+  }));
 }
 ['hooks','heads','body','close','note'].forEach(k=>$('e_'+k).oninput=()=>{
   const r=rows[$('angle').value],v=$('e_'+k).value;if(!r)return;

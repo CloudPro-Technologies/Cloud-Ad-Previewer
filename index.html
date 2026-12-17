@@ -34,6 +34,14 @@ td{border-top:1px solid #eee;padding:5px 4px;vertical-align:top}
 .paths{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 td.why{font-size:12px;color:#5f6368}
 .combo{font-size:12px;font-weight:bold;color:#5f6368;margin-bottom:4px}
+.specl{margin-left:auto;align-self:center;font-size:13px;color:#1a73e8}
+.msgs{font-size:13px;padding-left:18px;margin:8px 0}.msgs.warn{font-weight:normal}.msgs:empty{display:none}
+.grp{font-size:12px;font-weight:bold;color:#5f6368;margin:12px 0 4px}
+.node{display:block;width:100%;text-align:left;border-radius:8px;margin:4px 0;line-height:1.4}
+.node.on{border-color:#1a73e8;background:#e8f0fe;color:#202124}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
+.spad{border-top:1px solid #eee;padding-top:10px;margin-top:14px}.spad h3{font-size:15px;margin:0 0 6px}
+summary{cursor:pointer;font-size:13px;margin-bottom:6px}
 #warn{font-size:13px;color:#d93025;margin-top:8px}
 [hidden]{display:none!important}
 .fbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
@@ -47,7 +55,7 @@ td.why{font-size:12px;color:#5f6368}
 </head>
 <body>
 <h1>Ad Previewer</h1>
-<nav class="bar" style="max-width:1100px;margin:0 auto 14px"><button id="tg" class="on">Google</button><button id="tf">Facebook</button></nav>
+<nav class="bar" style="max-width:1100px;margin:0 auto 14px"><button id="tg" class="on">Google</button><button id="tf">Facebook</button><button id="ts">Upload spec</button><a class="specl" href="spec.html">Reference spec ↗</a></nav>
 <section style="max-width:1100px;margin:0 auto 14px"><label for="biz">Business name</label><input id="biz" value="Your Business Name">
 <label for="dom">Website</label><input id="dom" value="www.example.com.au">
 <div class="paths"><div><label for="p1">Google path 1 (15 max)</label><input id="p1" value="partner-visa"></div><div><label for="p2">Google path 2 (15 max)</label><input id="p2" value=""></div></div>
@@ -122,6 +130,23 @@ A2 Distance	How we help couples stay together in Australia - without the heartbr
 <h2>2. Preview: each hook with each headline</h2>
 <div class="fbs" id="ads"></div>
 <p class="url">Approximation only. Cut-off points vary by placement and screen.</p>
+</section>
+</main>
+<main id="spec" hidden>
+<section>
+<h2>1. Load your spec</h2>
+<p class="url">A JSON file in the <a href="spec.html">reference spec</a> format. Download the spec, give it to an LLM with your ads, and load the reply here.</p>
+<label for="sfile">Choose a file, or drop it anywhere in this tab</label><input id="sfile" type="file" accept=".json,.txt,.md,application/json">
+<label for="stext">Or paste it</label><textarea id="stext" placeholder='{ "spec": "cloud-ad-previewer/v1", ... }'></textarea>
+<div class="bar" style="margin-top:8px"><button id="sgo" class="on">Preview</button></div>
+<ul id="serr" class="msgs bad"></ul>
+<ul id="swarn" class="msgs warn"></ul>
+<h2 style="margin-top:16px">Ad groups and ad sets</h2>
+<div id="tree"><p class="url">Load a spec to see its campaigns here.</p></div>
+</section>
+<section>
+<div id="sview"><h2>2. Combinations</h2><p class="url">Pick an ad group or ad set to preview every combination of its ads.</p></div>
+<p class="url">Approximation only. Google chooses which headlines and descriptions show, and may show only 2 headlines.</p>
 </section>
 </main>
 <script>
@@ -336,6 +361,23 @@ function pick(){
   fill();refresh();
 }
 const primary=(r,hook)=>[hook,r.body,r.close].filter(Boolean).join('\n\n');
+const CTAS=[...$('btn').options].map(o=>o.text);
+// Meta checks for one ad: rows for the check table, plus problems with the ad as a whole
+function mChecks(r){
+  const rows=[],sum=[];
+  r.hooks.forEach((h,i)=>{
+    const n=[...primary(r,h)].length;
+    rows.push(['Hook '+ROMAN[i],h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true]);
+  });
+  r.heads.forEach((h,i)=>{
+    const n=[...h].length;
+    rows.push(['Headline '+(i+1),h,n,HEAD,n>HEAD_CUT?['Cut off after '+HEAD_CUT]:n>HEAD?['May be cut off on mobile']:[],n<=HEAD_CUT]);
+  });
+  const over=[['hooks',r.hooks],['headlines',r.heads]].filter(([,x])=>x.length>OPTIONS).map(([w])=>w);
+  if(over.length)sum.push('Meta accepts up to '+OPTIONS+' '+over.join(' and ')+' per ad');
+  if(r.cta!==undefined&&!CTAS.includes(r.cta))sum.push('"'+r.cta+'" is not a Meta button. Use one of: '+CTAS.join(', '));
+  return {rows,sum};
+}
 function refresh(){
   const r=rows[$('angle').value];
   const was=$('head').value;
@@ -343,42 +385,40 @@ function refresh(){
   if([...$('head').options].some(o=>o.value===was))$('head').value=was;
   $('fchk').replaceChildren();$('fsum').textContent='';
   if(r){
-    r.hooks.forEach((h,i)=>{
-      const n=[...primary(r,h)].length;
-      check($('fchk'),'Hook '+ROMAN[i],h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true);
-    });
-    r.heads.forEach((h,i)=>{
-      const n=[...h].length;
-      check($('fchk'),'Headline '+(i+1),h,n,HEAD,n>HEAD_CUT?['Cut off after '+HEAD_CUT]:n>HEAD?['May be cut off on mobile']:[],n<=HEAD_CUT);
-    });
-    const over=[['primary texts',r.hooks],['headlines',r.heads]].filter(([,x])=>x.length>OPTIONS).map(([w])=>w);
-    if(over.length){$('fsum').textContent='Meta accepts up to '+OPTIONS+' '+over.join(' and ')+' per ad.';$('fsum').className='url bad';}
+    const c=mChecks(r);
+    c.rows.forEach(x=>check($('fchk'),...x));
+    if(c.sum.length){$('fsum').textContent=c.sum.join('. ')+'.';$('fsum').className='url bad';}
   }
   $('note').textContent=r&&r.note?'Notes: '+r.note:'';
   fdraw();
 }
+// one Meta feed card: o = {name, domain, cta, image}
+function fbCard(r,hook,head,o){
+  const card=el('div','fb'),id=el('div','id'),who=el('div');
+  who.append(el('div','nm',o.name),el('div','url','Sponsored'));
+  id.append(el('div','ico',o.name.trim().charAt(0).toUpperCase()),who);
+  const full=primary(r,hook),chars=[...full],txt=el('div','txt');
+  if(chars.length>PRIMARY){
+    const more=el('button','more','... See more');
+    more.onclick=()=>txt.textContent=full;
+    txt.append(chars.slice(0,PRIMARY).join('').trimEnd(),more);
+  }else txt.textContent=full;
+  const pic=el('div','img',o.image?'':'Your image');if(o.image)pic.style.backgroundImage='url("'+o.image.replace(/["\\]/g,'')+'")';
+  const foot=el('div','foot'),left=el('div'),h=[...(head||'')];
+  left.append(el('span','url',o.domain.replace(/^www\./i,'').toUpperCase()),el('b','',h.length>HEAD_CUT?h.slice(0,HEAD_CUT-1).join('').trimEnd()+'…':h.join('')));
+  foot.append(left,el('span','cta',o.cta));
+  card.append(id,txt,pic,foot);
+  return card;
+}
+const labelled=(label,card)=>{const w=el('div');w.append(el('div','combo',label),card);return w;};
 function fdraw(){
   const r=rows[$('angle').value];$('ads').replaceChildren();
   if(!r)return;
   // each hook (i, ii...) is paired with each headline (1, 2...) unless one headline is picked
   const heads=$('head').value==='all'?r.heads.map((h,i)=>i):[+$('head').value];
   r.hooks.forEach((hook,hi)=>(heads.length?heads:[-1]).forEach(n=>{
-    const card=el('div','fb'),id=el('div','id'),who=el('div');
-    who.append(el('div','nm',$('biz').value),el('div','url','Sponsored'));
-    id.append(el('div','ico',$('biz').value.trim().charAt(0).toUpperCase()),who);
-    const full=primary(r,hook),chars=[...full],txt=el('div','txt');
-    if(chars.length>PRIMARY){
-      const more=el('button','more','... See more');
-      more.onclick=()=>txt.textContent=full;
-      txt.append(chars.slice(0,PRIMARY).join('').trimEnd(),more);
-    }else txt.textContent=full;
-    const pic=el('div','img',img?'':'Your image');if(img)pic.style.backgroundImage='url('+img+')';
-    const foot=el('div','foot'),left=el('div'),head=[...(r.heads[n]||'')];
-    left.append(el('span','url',host().replace(/^www\./i,'').toUpperCase()),el('b','',head.length>HEAD_CUT?head.slice(0,HEAD_CUT-1).join('').trimEnd()+'…':head.join('')));
-    foot.append(left,el('span','cta',$('btn').value));
-    const tag=el('div','combo','Hook '+ROMAN[hi]+(n>=0?' + Headline '+(n+1):''));
-    const wrap=el('div');wrap.append(tag,card);
-    card.append(id,txt,pic,foot);$('ads').append(wrap);
+    const card=fbCard(r,hook,r.heads[n],{name:$('biz').value,domain:host(),cta:$('btn').value,image:img});
+    $('ads').append(labelled('Hook '+ROMAN[hi]+(n>=0?' + Headline '+(n+1):''),card));
   }));
 }
 ['hooks','heads','body','close','note'].forEach(k=>$('e_'+k).oninput=()=>{
@@ -387,11 +427,214 @@ function fdraw(){
 });
 $('fsrc').oninput=fparse;$('angle').onchange=pick;$('head').onchange=$('btn').onchange=fdraw;
 $('pic').onchange=()=>{const f=$('pic').files[0];if(!f)return;if(img)URL.revokeObjectURL(img);img=URL.createObjectURL(f);fdraw();};
-['tg','tf'].forEach(i=>$(i).onclick=()=>{
-  const fb=i==='tf';$('facebook').hidden=!fb;$('google').hidden=fb;
-  $('tf').classList.toggle('on',fb);$('tg').classList.toggle('on',!fb);fdraw();
+const TABS={tg:'google',tf:'facebook',ts:'spec'};
+Object.keys(TABS).forEach(i=>$(i).onclick=()=>{
+  Object.entries(TABS).forEach(([b,m])=>{$(m).hidden=b!==i;$(b).classList.toggle('on',b===i);});
+  if(i==='tf')fdraw();
 });
 fparse();
+
+// Upload spec: a JSON file in the format described on spec.html
+const SPEC='cloud-ad-previewer/v1',PAGE=12;
+let spec=null;
+// pulls the JSON out of a file or an LLM reply (which may wrap it in ``` fences or add text around it)
+function readSpec(text){
+  text=text.replace(/^\ufeff/,'');
+  const f=/```[a-z]*[ \t]*\n([\s\S]*?)```/i.exec(text);
+  if(f)text=f[1];
+  const a=text.indexOf('{'),b=text.lastIndexOf('}');
+  if(a<0||b<a)throw new Error('No JSON found. The file should start with { and end with }.');
+  const json=text.slice(a,b+1);
+  try{return JSON.parse(json);}
+  catch(e){
+    const p=/position (\d+)/.exec(e.message);
+    if(!p)throw new Error('This is not valid JSON: '+e.message);
+    const pre=json.slice(0,+p[1]).split('\n');
+    throw new Error('This is not valid JSON. Problem at line '+pre.length+', column '+(pre[pre.length-1].length+1)+' (counting from the first {): '+e.message.replace(/\s*\(line \d+ column \d+\)/,''));
+  }
+}
+// checks the structure and turns it into {google:[campaign], meta:[campaign]}; problems go to errors (blocking) or warnings
+function validate(raw){
+  const errors=[],warnings=[];
+  const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const err=(p,m)=>errors.push(p+': '+m),warn=(p,m)=>warnings.push(p+': '+m);
+  const text=(v,p,need)=>{
+    if(typeof v==='string')return v.trim();
+    if(typeof v==='number')return String(v);
+    if(v!=null)err(p,'should be text in quotes');else if(need)err(p,'is missing');
+    return '';
+  };
+  const list=(v,p)=>{if(Array.isArray(v))return v;err(p,v==null?'is missing (it should be a list [ ])':'should be a list [ ]');return [];};
+  const known=(o,keys,p)=>Object.keys(o).filter(k=>!keys.includes(k)).forEach(k=>{
+    const near=keys.find(x=>x.toLowerCase()===k.toLowerCase()||x.toLowerCase().startsWith(k.toLowerCase().slice(0,4)));
+    warn(p,'unknown field "'+k+'" was ignored'+(near?' (did you mean "'+near+'"?)':''));
+  });
+  const name=(o,p,need,fallback)=>text(o.name,p+' name',need)||fallback;
+  const texts=(v,p,maxPin)=>list(v,p).map((x,i)=>{
+    const q=p+' '+(i+1);
+    if(typeof x==='string'||typeof x==='number')return {text:String(x).trim(),pin:0};
+    if(isObj(x)&&maxPin){
+      known(x,['text','pin'],q);
+      let pin=x.pin==null||x.pin===''?0:+x.pin;
+      if(!(Number.isInteger(pin)&&pin>=0&&pin<=maxPin)){err(q,'pin should be a position from 1 to '+maxPin);pin=0;}
+      return {text:text(x.text,q+' text',true),pin,bad:typeof x.text!=='string'};
+    }
+    err(q,maxPin?'should be text, or {"text": "...", "pin": 1}':'should be text in quotes');return {text:'',pin:0,bad:true};
+  }).filter((x,i)=>{if(!x.text&&!x.bad)warn(p+' '+(i+1),'is empty and was skipped');return x.text;});
+  const out={business:'',website:'',google:[],meta:[]};
+  if(!isObj(raw)){errors.push('The file should be one JSON object { }, not '+(Array.isArray(raw)?'a list':typeof raw)+'.');return {model:out,errors,warnings};}
+  known(raw,['spec','business','website','google','meta'],'Top level');
+  if(raw.spec!==SPEC)warn('Top level','"spec" should be "'+SPEC+'"'+(raw.spec?' (found "'+raw.spec+'")':''));
+  out.business=text(raw.business,'business');out.website=text(raw.website,'website');
+  if(raw.google==null&&raw.meta==null)errors.push('Top level: add "google", "meta" or both.');
+  const camps=(v,p,kids)=>{
+    if(v==null)return [];
+    if(!isObj(v)){err(p,'should be an object: { "campaigns": [ ... ] }');return [];}
+    known(v,['campaigns'],p);
+    return list(v.campaigns,p+' campaigns').map((c,i)=>{
+      const cp=p+' › '+(isObj(c)&&typeof c.name==='string'&&c.name.trim()?c.name.trim():'campaign '+(i+1));
+      if(!isObj(c)){err(cp,'should be an object { }');return null;}
+      known(c,['name',kids],cp);
+      return {name:name(c,cp,true,'Campaign '+(i+1)),c,cp};
+    }).filter(Boolean);
+  };
+  out.google=camps(raw.google,'Google','adGroups').map(({name:cn,c,cp})=>({name:cn,groups:list(c.adGroups,cp+' adGroups').map((g,i)=>{
+    const gp=cp+' › '+(isObj(g)&&typeof g.name==='string'&&g.name.trim()?g.name.trim():'ad group '+(i+1));
+    if(!isObj(g)){err(gp,'should be an object { }');return null;}
+    known(g,['name','ads'],gp);
+    return {name:name(g,gp,true,'Ad group '+(i+1)),ads:list(g.ads,gp+' ads').map((a,j)=>{
+      const ap=gp+' › ad '+(j+1);
+      if(!isObj(a)){err(ap,'should be an object { }');return null;}
+      known(a,['name','headlines','descriptions','finalUrl','path1','path2'],ap);
+      return {name:name(a,ap,false,'Ad '+(j+1)),heads:texts(a.headlines,ap+' headline',3),descs:texts(a.descriptions,ap+' description',2),
+        finalUrl:text(a.finalUrl,ap+' finalUrl'),path1:text(a.path1,ap+' path1'),path2:text(a.path2,ap+' path2')};
+    }).filter(Boolean)};
+  }).filter(Boolean)}));
+  out.meta=camps(raw.meta,'Meta','adSets').map(({name:cn,c,cp})=>({name:cn,groups:list(c.adSets,cp+' adSets').map((s,i)=>{
+    const sp=cp+' › '+(isObj(s)&&typeof s.name==='string'&&s.name.trim()?s.name.trim():'ad set '+(i+1));
+    if(!isObj(s)){err(sp,'should be an object { }');return null;}
+    known(s,['name','audience','ads'],sp);
+    return {name:name(s,sp,true,'Ad set '+(i+1)),audience:text(s.audience,sp+' audience'),ads:list(s.ads,sp+' ads').map((a,j)=>{
+      const ap=sp+' › '+(isObj(a)&&typeof a.name==='string'&&a.name.trim()?a.name.trim():'ad '+(j+1));
+      if(!isObj(a)){err(ap,'should be an object { }');return null;}
+      known(a,['name','hooks','headlines','body','closing','cta','notes','image'],ap);
+      const cta=text(a.cta,ap+' cta');
+      return {name:name(a,ap,true,'Ad '+(j+1)),hooks:texts(a.hooks,ap+' hook').map(x=>x.text),heads:texts(a.headlines,ap+' headline').map(x=>x.text),
+        body:text(a.body,ap+' body',true),close:text(a.closing,ap+' closing'),cta:cta||'Learn More',note:text(a.notes,ap+' notes'),image:/^https?:\/\//i.test(text(a.image,ap+' image'))?a.image.trim():''};
+    }).filter(Boolean)};
+  }).filter(Boolean)}));
+  return {model:out,errors,warnings};
+}
+// every ordered pick of `slots` different items; pinned items only fill their own position,
+// and a position with pinned items takes no unpinned ones (how Google serves pins)
+function orders(items,slots){
+  items=items.slice(0,slots===3?15:4);
+  const out=[],cand=k=>{const p=items.filter(x=>x.pin===k);return p.length?p:items.filter(x=>!x.pin);};
+  const step=(k,acc)=>{
+    if(k>slots){out.push(acc);return;}
+    const c=cand(k).filter(x=>!acc.includes(x));
+    if(!c.length){if(acc.length)out.push(acc);return;}
+    c.forEach(x=>step(k+1,[...acc,x]));
+  };
+  step(1,[]);
+  return out;
+}
+const combos=ad=>ad.heads?(ad._c??={h:orders(ad.heads,3),d:orders(ad.descs,2)}):null;
+const total=(kind,ad)=>{if(kind==='meta')return Math.max(ad.hooks.length,1)*Math.max(ad.heads.length,1);const c=combos(ad);return c.h.length*c.d.length;};
+function gChecks(ad){
+  const rows=[],sum=[],seen=new Set();
+  [['H',ad.heads,'Headline',30],['D',ad.descs,'Description',90]].forEach(([k,xs,label,max])=>xs.forEach((x,i)=>{
+    const why=rules(k,x.text),id=x.text.toLowerCase();
+    if(seen.has(k+id))why.push('Duplicate');
+    seen.add(k+id);
+    rows.push([label+' '+(i+1)+(x.pin?' (pin '+x.pin+')':''),x.text,glen(x.text),max,why]);
+  }));
+  [ad.path1,ad.path2].forEach((v,i)=>{if(v)rows.push(['Path '+(i+1),v,glen(v),15,/\s/.test(v)?['No spaces in paths']:[]]);});
+  if(ad.path2&&!ad.path1)sum.push('Path 2 needs a Path 1');
+  if(ad.heads.length<3||ad.heads.length>15)sum.push('Google needs 3 to 15 headlines (this ad has '+ad.heads.length+')');
+  if(ad.descs.length<2||ad.descs.length>4)sum.push('Google needs 2 to 4 descriptions (this ad has '+ad.descs.length+')');
+  return {rows,sum};
+}
+// red problems in an ad: over a hard limit, a policy flag, or an ad-level problem
+const problems=(kind,ad)=>{const c=kind==='meta'?mChecks(ad):gChecks(ad);return c.sum.length+c.rows.filter(([, , n,max,why,soft])=>!soft&&(n>max||why.length)).length;};
+const urlOf=ad=>{const h=ad.finalUrl?ad.finalUrl.replace(/^\w+:\/\//,'').split(/[/?#]/)[0]:'';return h||spec.website||host();};
+const bizName=()=>spec.business||$('biz').value;
+function gCard(hs,ds,ad){
+  const card=el('div','ad mobile'),id=el('div','id'),who=el('div');
+  who.append(el('div','nm',bizName()),el('div','url',[urlOf(ad),ad.path1,ad.path1&&ad.path2].filter(Boolean).join(' › ')));
+  id.append(el('div','ico',bizName().trim().charAt(0).toUpperCase()),who);
+  card.append(el('div','sp','Sponsored'),id,el('div','hl',hs.map(x=>x.text).join(' | ')),el('div','ds',ds.map(x=>x.text).join(' ')));
+  return card;
+}
+// combination cards for one ad, a page at a time
+function pager(kind,ad){
+  const box=el('div'),bar=el('div','bar'),info=el('span','url'),grid=el('div',kind==='meta'?'fbs':'cards');
+  const n=total(kind,ad),pages=Math.max(1,Math.ceil(n/PAGE));let page=0;
+  const card=i=>{
+    if(kind==='meta'){
+      const hi=Math.floor(i/Math.max(ad.heads.length,1)),n=i%Math.max(ad.heads.length,1);
+      return labelled('Hook '+ROMAN[hi]+(ad.heads.length?' + Headline '+(n+1):''),fbCard(ad,ad.hooks[hi]||'',ad.heads[n],{name:bizName(),domain:spec.website||host(),cta:ad.cta,image:ad.image}));
+    }
+    const c=combos(ad),hs=c.h[Math.floor(i/c.d.length)],ds=c.d[i%c.d.length];
+    return labelled('Headlines '+hs.map(x=>ad.heads.indexOf(x)+1).join(', ')+' · Descriptions '+ds.map(x=>ad.descs.indexOf(x)+1).join(', '),gCard(hs,ds,ad));
+  };
+  const go=p=>{
+    page=(p+pages)%pages;
+    const a=page*PAGE,b=Math.min(n,a+PAGE);
+    info.textContent=n?'Combinations '+(a+1)+'–'+b+' of '+n.toLocaleString():'No combinations: add text to this ad.';
+    grid.replaceChildren();
+    for(let i=a;i<b;i++)grid.append(card(i));
+  };
+  const btn=(t,f)=>{const x=el('button','',t);x.onclick=f;x.hidden=pages<2;return x;};
+  bar.append(info,btn('← Prev',()=>go(page-1)),btn('Next →',()=>go(page+1)),btn('Random page',()=>go(Math.random()*pages|0)));
+  box.append(bar,grid);go(0);
+  return box;
+}
+function show(kind,g,camp){
+  const v=$('sview');v.replaceChildren();
+  v.append(el('h2','',(kind==='meta'?'Meta › ':'Google › ')+camp+' › '+g.name));
+  if(g.audience)v.append(el('p','url','Audience: '+g.audience));
+  if(!g.ads.length)v.append(el('p','url','This '+(kind==='meta'?'ad set':'ad group')+' has no ads.'));
+  g.ads.forEach(ad=>{
+    const art=el('article','spad'),c=kind==='meta'?mChecks(ad):gChecks(ad),bad=problems(kind,ad);
+    art.append(el('h3','',ad.name+(bad?'':' ✓')));
+    if(c.sum.length)art.append(el('p','url bad',c.sum.join('. ')+'.'));
+    const d=el('details');d.open=bad>0;d.append(el('summary','',bad?bad+' problem'+(bad>1?'s':'')+': show checks':'Show checks'));
+    const t=el('table');c.rows.forEach(x=>check(t,...x));d.append(t);
+    if(ad.note)d.append(el('p','url','Notes: '+ad.note));
+    art.append(d,pager(kind,ad));v.append(art);
+  });
+}
+function tree(){
+  const t=$('tree');t.replaceChildren();
+  const nodes=[];
+  [['google','Google','ad group'],['meta','Meta','ad set']].forEach(([kind,label,unit])=>spec[kind].forEach(c=>{
+    t.append(el('div','grp',label+' › '+c.name));
+    if(!c.groups.length)t.append(el('p','url','No '+unit+'s.'));
+    c.groups.forEach(g=>{
+      const n=g.ads.reduce((s,a)=>s+total(kind,a),0),bad=g.ads.reduce((s,a)=>s+problems(kind,a),0);
+      const b=el('button','node');
+      b.append(el('span','',g.name),el('span','url',' '+g.ads.length+' ad'+(g.ads.length===1?'':'s')+' · '+n.toLocaleString()+' combinations'));
+      if(bad)b.append(el('span','bad',' · '+bad+' problem'+(bad>1?'s':'')));
+      b.onclick=()=>{t.querySelectorAll('.node').forEach(x=>x.classList.toggle('on',x===b));show(kind,g,c.name);};
+      t.append(b);nodes.push(b);
+    });
+  }));
+  if(nodes.length)nodes[0].click();else $('sview').replaceChildren(el('p','url','No ad groups or ad sets in this file.'));
+}
+function loadSpec(text){
+  $('serr').replaceChildren();$('swarn').replaceChildren();$('tree').replaceChildren();$('sview').replaceChildren();spec=null;
+  const list=(box,items)=>items.forEach(x=>box.append(el('li','',x)));
+  let res;
+  try{res=validate(readSpec(text));}catch(e){list($('serr'),[e.message]);return;}
+  list($('serr'),res.errors);list($('swarn'),res.warnings);
+  if(res.errors.length)return;
+  spec=res.model;tree();
+}
+$('sfile').onchange=()=>{const f=$('sfile').files[0];if(f)f.text().then(t=>{$('stext').value=t;loadSpec(t);});};
+$('sgo').onclick=()=>loadSpec($('stext').value);
+$('spec').ondragover=e=>e.preventDefault();
+$('spec').ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.text().then(t=>{$('stext').value=t;loadSpec(t);});};
 </script>
 </body>
 </html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ad Spec Reference</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;padding:20px 16px;background:#f1f3f4;color:#202124;line-height:1.55}
+article{max-width:860px;margin:auto;background:#fff;border-radius:12px;padding:20px 24px}
+.bar{max-width:860px;margin:0 auto 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.bar a{padding:7px 12px;border:1px solid #dadce0;border-radius:18px;background:#fff;cursor:pointer;font:13px Arial;color:#202124;text-decoration:none}
+button.on{background:#1a73e8;color:#fff;border-color:#1a73e8}
+#msg{font-size:13px;color:#188038}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:19px;margin:28px 0 8px;padding-top:12px;border-top:1px solid #eee}h3{font-size:16px;margin:20px 0 6px}
+code{background:#f1f3f4;border-radius:4px;padding:1px 4px;font:13px monospace}
+pre{background:#f8f9fa;border:1px solid #eee;border-radius:8px;padding:12px;overflow:auto}pre code{background:none;padding:0;font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0;display:block;overflow-x:auto}
+th,td{border:1px solid #e0e0e0;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f8f9fa}
+blockquote{margin:8px 0;padding:8px 14px;border-left:4px solid #1a73e8;background:#f8f9fa}
+li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="bar">
+<a href="index.html">← Back to the previewer</a>
+<button id="dl" class="on">Download spec (.md)</button>
+<button id="cp">Copy spec</button>
+<button id="ex">Download example (.json)</button>
+<span id="msg" role="status"></span>
+</div>
+<article id="out"></article>
+<!-- The spec below is the single source: it is shown on this page, downloaded as .md, and its JSON example is the downloadable example. -->
+<script type="text/markdown" id="md">
+# Ad spec for Cloud Ad Previewer (v1)
+
+This file defines a JSON format for **Google responsive search ads** and **Meta (Facebook and Instagram) ads**. Upload a file in this format to the **Upload spec** tab of Cloud Ad Previewer. It shows every campaign, ad group and ad set, previews every combination, and checks the text against each platform's limits.
+
+## How to use this with an LLM
+
+1. Give the LLM this whole file, plus your ads in any form: a sheet, a doc, notes or a brief.
+2. Send this prompt:
+
+> Convert my ads into one JSON object that follows the spec in this file exactly. Copy the ad text word for word. Reply with only the JSON.
+
+3. Save the reply as a `.json` file, or copy it, and load it in the **Upload spec** tab. If the previewer reports errors, give them back to the LLM and ask it to fix only those.
+
+## Rules for the LLM
+
+Follow every rule.
+
+1. Reply with exactly one JSON object and nothing else: no explanation, no comments, no trailing commas. Use straight double quotes (`"`).
+2. Set `"spec": "cloud-ad-previewer/v1"`.
+3. Copy ad text exactly as written. Do not rewrite, shorten, translate or correct it, and do not change it to fit a limit. The previewer flags text that is too long.
+4. Do not invent text. Leave out an optional field if the source does not have it.
+5. Remove labels, numbering and counts from the text. `H1:`, `Headline 2 -`, `D1:`, `1.`, `i)`, `(27)`, `27/30` and wrapping quotes are not part of the ad text.
+6. Each list item is one alternative. Hooks marked `i)` and `ii)` are two items in `hooks`. Headlines numbered `1.` `2.` `3.` are three items in `headlines`. Never join alternatives into one string.
+7. Use the field names exactly as written below (camelCase). Unknown fields are ignored and reported.
+8. Keep the source's grouping. Put each ad in the campaign and ad group (Google) or ad set (Meta) it belongs to. If the source has no grouping, use one campaign and one ad group or ad set, named after the product or offer.
+9. Google labels `H1`, `H2`, `H3` usually mean pinned positions. Write those headlines as `{"text": "...", "pin": 1}` (or 2, 3). Unlabelled or `H4`+ headlines are plain strings. Do the same for `D1`, `D2` (pin 1 or 2) only if the source says they are pinned.
+10. Include only the platforms in the source. Leave out `google` or `meta` if there are no ads for it.
+
+## Structure
+
+```
+{
+  spec, business, website,
+  google: { campaigns: [ { name, adGroups: [ { name, ads: [ responsive search ad ] } ] } ] },
+  meta:   { campaigns: [ { name, adSets:   [ { name, audience, ads: [ Meta ad ] } ] } ] }
+}
+```
+
+## Top level
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `spec` | text | yes | Always `"cloud-ad-previewer/v1"` |
+| `business` | text | no | Advertiser name shown on the ads |
+| `website` | text | no | Domain, e.g. `www.example.com.au`. Used when an ad has no `finalUrl` |
+| `google` | object | one of the two | `{ "campaigns": [ ... ] }` |
+| `meta` | object | one of the two | `{ "campaigns": [ ... ] }` |
+
+## Google
+
+### Campaign
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | text | yes | Campaign name |
+| `adGroups` | list | yes | One or more ad groups |
+
+### Ad group
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | text | yes | Ad group name |
+| `ads` | list | yes | One or more responsive search ads |
+
+### Responsive search ad
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | text | no | e.g. `"RSA 1"` |
+| `headlines` | list | yes | 3 to 15. Each item is text, or `{"text": "...", "pin": 1}` to pin it to position 1, 2 or 3 |
+| `descriptions` | list | yes | 2 to 4. Each item is text, or `{"text": "...", "pin": 1}` to pin it to position 1 or 2 |
+| `finalUrl` | text | no | Landing page. Its domain is shown in the display URL |
+| `path1` | text | no | Display path, up to 15 characters, no spaces |
+| `path2` | text | no | Second display path, up to 15 characters. Only used with `path1` |
+
+### Google limits checked
+
+| Item | Limit |
+| --- | --- |
+| Headline | 30 characters. Chinese, Japanese and Korean characters count as 2 |
+| Description | 90 characters |
+| Path 1, Path 2 | 15 characters each |
+| Headlines per ad | 3 to 15 |
+| Descriptions per ad | 2 to 4 |
+| Editorial | No `!` in headlines, at most one `!` per description, no repeated punctuation, no excessive capitals, no emoji or decorative symbols, no phone numbers, no "click here", no duplicates |
+
+## Meta
+
+### Campaign
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | text | yes | Campaign name |
+| `adSets` | list | yes | One or more ad sets |
+
+### Ad set
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | text | yes | Ad set name |
+| `audience` | text | no | Who it targets, as a note. Not shown in the ad |
+| `ads` | list | yes | One or more ads |
+
+### Ad
+
+| Field | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | text | yes | The angle, e.g. `"A2 Distance"` |
+| `hooks` | list of text | yes | 1 to 5 alternative opening lines for the primary text. Each one is a separate version of the ad |
+| `headlines` | list of text | yes | 1 to 5 alternative headlines |
+| `body` | text | yes | Main primary text, shown after the hook |
+| `closing` | text | no | Closing line of the primary text, shown after the body |
+| `cta` | text | no | Button. One of: `Book Now`, `Learn More`, `Contact Us`, `Send Message`, `Apply Now`, `Call Now`, `Get Quote`, `Get Offer`, `Sign Up`, `Subscribe`, `Download`, `Shop Now`, `Order Now`. Defaults to `Learn More` |
+| `notes` | text | no | Rationale or levers. Not shown in the ad |
+| `image` | text | no | `https://` link to the ad image |
+
+The primary text is the hook, a blank line, the body, a blank line, then the closing line.
+
+### Meta limits checked
+
+| Item | Guide |
+| --- | --- |
+| Primary text (hook + body + closing) | About 125 characters show before **See more** |
+| Headline | 27 recommended. Over 40 is usually cut off |
+| Hooks and headlines per ad | Up to 5 each |
+
+## Combinations
+
+- **Google:** every order of 3 different headlines with 2 different descriptions. Pinned items only appear in their position. When a position has pinned items, unpinned items cannot appear there.
+- **Meta:** every hook with every headline.
+
+## Example
+
+```json
+{
+  "spec": "cloud-ad-previewer/v1",
+  "business": "Your Business Name",
+  "website": "www.example.com.au",
+  "google": {
+    "campaigns": [
+      {
+        "name": "Partner Visa - Search",
+        "adGroups": [
+          {
+            "name": "Partner visa help",
+            "ads": [
+              {
+                "name": "RSA 1",
+                "finalUrl": "https://www.example.com.au/partner-visa",
+                "path1": "partner-visa",
+                "headlines": [
+                  { "text": "Partner Visa Help", "pin": 1 },
+                  { "text": "Partner Visa Help Australia", "pin": 1 },
+                  "Stop Putting Life On Hold",
+                  "Leave The Waiting Behind",
+                  "Book A Free First Chat",
+                  "Get Your Free First Chat"
+                ],
+                "descriptions": [
+                  "You want a life together. We help you prove it on paper & choose the right pathway.",
+                  "MARA registered agents (MARN 1688088) check your proof before you lodge. No obligation."
+                ]
+              }
+            ]
+          },
+          {
+            "name": "Partner visa cost",
+            "ads": [
+              {
+                "name": "RSA 1",
+                "finalUrl": "https://www.example.com.au/partner-visa/cost",
+                "path1": "partner-visa",
+                "path2": "cost",
+                "headlines": [
+                  "Partner Visa Cost Explained",
+                  "Know Your Costs Up Front",
+                  "Plan Your Partner Visa Budget",
+                  "Book A Free First Chat"
+                ],
+                "descriptions": [
+                  "See what a partner visa costs and what it covers before you commit to anything.",
+                  "MARA registered agents (MARN 1688088) explain each fee in plain English."
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "meta": {
+    "campaigns": [
+      {
+        "name": "Partner Visa - Leads",
+        "adSets": [
+          {
+            "name": "Couples in Australia",
+            "audience": "Couples 25-45 in Australia, interests: immigration, relationships",
+            "ads": [
+              {
+                "name": "A1 Live together",
+                "hooks": [
+                  "Partner visa help for couples ready to stop putting life on hold and start life together in Australia.",
+                  "Partner visa help for couples ready to leave the waiting behind and start life together in Australia."
+                ],
+                "headlines": [
+                  "Start Your Life Together",
+                  "Plan Your Life Under One Roof",
+                  "Live Together? Start Here"
+                ],
+                "body": "We plan your partner visa with you and verify your proof before you lodge. MARA registered agents, MARN 1688088.",
+                "closing": "Book a free first chat and take a step towards life under one roof.",
+                "cta": "Book Now",
+                "notes": "Authority (MARN); Benefits (proof check, free chat)"
+              },
+              {
+                "name": "A2 Distance",
+                "hooks": [
+                  "How we help couples stay together in Australia - without the heartbreak of long distance: partner visa support"
+                ],
+                "headlines": [
+                  "Plan Beyond the Video Calls",
+                  "Less Long Distance, More Us",
+                  "Compare Your Visa Pathway"
+                ],
+                "body": "Video calls are not a life together. We help you plan a partner visa with that in mind. MARN 1688088.",
+                "closing": "Get your free first chat and plan for more time in the same place.",
+                "cta": "Book Now",
+                "notes": "Familiar language (video calls); Authority (MARN); Benefits (free chat)"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+## Checklist before replying
+
+- The reply is one JSON object and nothing else.
+- `spec` is `"cloud-ad-previewer/v1"`.
+- Every ad text matches the source word for word, without labels, numbers or counts.
+- Every alternative hook, headline and description is its own list item.
+- Google ads have 3 to 15 headlines and 2 to 4 descriptions. Pins are 1 to 3 for headlines and 1 to 2 for descriptions.
+- Meta ads have a `name`, 1 to 5 `hooks`, 1 to 5 `headlines` and a `body`.
+- Every `cta` is one of the listed buttons.
+</script>
+<script>
+const src=document.getElementById('md').textContent.trim()+'\n';
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const inline=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+// renders the small Markdown subset this spec uses: headings, paragraphs, lists, quotes, tables and code blocks
+function render(md){
+  const L=md.split('\n'),out=[];let i=0;
+  while(i<L.length){
+    const l=L[i];
+    if(l.startsWith('```')){const code=[];for(i++;i<L.length&&!L[i].startsWith('```');i++)code.push(L[i]);i++;out.push('<pre><code>'+esc(code.join('\n'))+'</code></pre>');continue;}
+    const h=/^(#{1,3}) (.*)/.exec(l);
+    if(h){out.push('<h'+h[1].length+'>'+inline(h[2])+'</h'+h[1].length+'>');i++;continue;}
+    if(l.startsWith('|')){
+      const rows=[];for(;i<L.length&&L[i].startsWith('|');i++)if(!/^\|[\s|:-]+\|$/.test(L[i]))rows.push(L[i].slice(1,-1).split(' | ').map(c=>inline(c.trim())));
+      out.push('<table><tr>'+rows[0].map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.slice(1).map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>');continue;
+    }
+    const li=/^(\d+\.|-) (.*)/.exec(l);
+    if(li){
+      const tag=li[1]==='-'?'ul':'ol',items=[];
+      for(;i<L.length;i++){const m=/^(\d+\.|-) (.*)/.exec(L[i]);if(!m||(m[1]==='-')!==(tag==='ul'))break;items.push('<li>'+inline(m[2])+'</li>');}
+      out.push('<'+tag+(tag==='ol'&&parseInt(li[1])>1?' start="'+parseInt(li[1])+'"':'')+'>'+items.join('')+'</'+tag+'>');continue;
+    }
+    if(l.startsWith('> ')){const q=[];for(;i<L.length&&L[i].startsWith('> ');i++)q.push(L[i].slice(2));out.push('<blockquote>'+inline(q.join(' '))+'</blockquote>');continue;}
+    if(!l.trim()){i++;continue;}
+    const p=[];for(;i<L.length&&L[i].trim()&&!/^(#|\||```|> |\d+\. |- )/.test(L[i]);i++)p.push(L[i]);
+    out.push('<p>'+inline(p.join(' '))+'</p>');
+  }
+  return out.join('\n');
+}
+document.getElementById('out').innerHTML=render(src);
+const example=/```json\n([\s\S]*?)\n```/.exec(src)[1]+'\n';
+const msg=t=>{document.getElementById('msg').textContent=t;setTimeout(()=>document.getElementById('msg').textContent='',2500);};
+const save=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+document.getElementById('dl').onclick=()=>save('ad-spec.md',src,'text/markdown');
+document.getElementById('ex').onclick=()=>save('example-spec.json',example,'application/json');
+document.getElementById('cp').onclick=()=>navigator.clipboard.writeText(src).then(()=>msg('Copied'),()=>msg('Copy failed. Use Download instead.'));
+</script>
+</body>
+</html>

@@ -97,6 +97,24 @@ A2 Distance	How we help couples stay together in Australia - without the heartbr
 
 Meta's limits are recommendations rather than hard caps, so going over them is shown in amber, not red.
 
+## Upload spec tab: whole campaigns at once
+
+Preview every Google ad group and Meta ad set in one file, with every combination of each ad.
+
+1. Open the **[reference spec](spec.html)** (linked at the top of the app) and click **Download spec (.md)**.
+2. Give the spec and your ads (a sheet, doc or notes) to any LLM with this prompt:
+   > Convert my ads into one JSON object that follows the spec in this file exactly. Copy the ad text word for word. Reply with only the JSON.
+3. In the **Upload spec** tab, choose or drop the reply as a `.json` file, or paste it and click **Preview**.
+
+The spec is JSON: `google → campaigns → adGroups → ads` and `meta → campaigns → adSets → ads`. Google headlines can be pinned with `{"text": "...", "pin": 1}`. The spec page has field tables, limits, rules for the LLM and a full example, which you can download as `example-spec.json` and load to try it out.
+
+What you get:
+- **A list of every ad group and ad set**, with its number of ads, combinations and problems.
+- **On-demand previews.** Nothing renders until you click a group. Combinations show 12 at a time, with Prev, Next and Random page, so a 15-headline ad (32,760 combinations) stays fast.
+- **Google combinations** follow pinning: every order of 3 different headlines and 2 descriptions, with pinned items only in their position. **Meta combinations** pair every hook with every headline.
+- **The same checks** as the other tabs for each ad, plus Meta's button list and Google's headline and description counts.
+- **Clear errors.** Broken JSON reports its line and column. Missing or wrong fields are named with their place, e.g. `Google › Search › Partner visa help › ad 1 headline: should be a list [ ]`. Misspelt fields are reported with a suggestion. JSON wrapped in an LLM's explanation or code fence is still read.
+
 ## Accuracy
 
 This tool gives an **approximation**. Google chooses which headlines and descriptions appear, and may shorten or drop them. Meta's cut-off points vary by placement, device and font. Limits and policies change, so check them against:
@@ -109,7 +127,8 @@ This tool gives an **approximation**. Google chooses which headlines and descrip
 
 ```
 index.html   the whole app: markup, styles and script
-tests/       parser and check tests (run in a simulated browser)
+spec.html    the reference spec page (its text is also the downloadable .md and example)
+tests/       parser, check and spec tests (run in a simulated browser)
 README.md    this file
 ```
 
@@ -123,7 +142,6 @@ npm test
 ## Roadmap ideas
 
 - Export the checked copy as a Google Ads Editor CSV or a Meta bulk-upload sheet
-- Pinning (show H1 only in position 1)
 - Keyword insertion `{KeyWord:Default}` and countdown preview
 - Sitelinks, callouts and structured snippets previews
 - Instagram feed, Stories and Reels placements; carousel and video cards

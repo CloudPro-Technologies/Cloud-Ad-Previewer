@@ -113,7 +113,18 @@ What you get:
 - **On-demand previews.** Nothing renders until you click a group. Combinations show 12 at a time, with Prev, Next and Random page, so a 15-headline ad (32,760 combinations) stays fast.
 - **Google combinations** follow pinning: every order of 3 different headlines and 2 descriptions, with pinned items only in their position. **Meta combinations** pair every hook with every headline.
 - **The same checks** as the other tabs for each ad, plus Meta's button list and Google's headline and description counts.
+- **Your own images and videos.** Meta ads can name an `image` or `video` by link or by a path on your computer (e.g. `C:/Ads/creative/a2.mp4`). Choose that folder under **Images and videos**, or drop the files on the tab, and each path is matched to its file by name and folders. Unmatched files are listed. Files never leave your computer; you'll need to choose the folder again after reloading the page.
 - **Clear errors.** Broken JSON reports its line and column. Missing or wrong fields are named with their place, e.g. `Google › Search › Partner visa help › ad 1 headline: should be a list [ ]`. Misspelt fields are reported with a suggestion. JSON wrapped in an LLM's explanation or code fence is still read.
+
+### Red pen review
+
+Turn on **✎ Red pen** to review the whole file, then download the final version.
+
+- **Strike a line:** **✕ Strike** next to a headline, description or hook removes it, along with every combination that uses it. **↺ Restore** brings it back.
+- **Mark a combination:** **✓ Select** or **✕ Delete** it, or add a **✎ Comment**.
+- **Track progress:** each ad group and ad set shows its marks, and a summary sits above the list.
+- **Keep your work:** marks are saved in this browser for that exact file, so a refresh doesn't lose them. **Clear marks** starts again.
+- **Download final spec (.json)** gives the same spec with struck lines removed. Selections, deletions and comments are written into each ad's `notes` as a "Red pen review" list, so whoever builds the campaign sees them. Google and Meta can't block a single combination inside an ad, so these are notes rather than structural changes.
 
 ## Accuracy
 
@@ -128,7 +139,7 @@ This tool gives an **approximation**. Google chooses which headlines and descrip
 ```
 index.html   the whole app: markup, styles and script
 spec.html    the reference spec page (its text is also the downloadable .md and example)
-tests/       parser, check and spec tests (run in a simulated browser)
+tests/       parser, check, spec, red pen and media tests (run in a simulated browser)
 README.md    this file
 ```
 

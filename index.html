@@ -42,6 +42,14 @@ td.why{font-size:12px;color:#5f6368}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;align-items:start}
 .spad{border-top:1px solid #eee;padding-top:10px;margin-top:14px}.spad h3{font-size:15px;margin:0 0 6px}
 summary{cursor:pointer;font-size:13px;margin-bottom:6px}
+#pen.on{background:#d93025;border-color:#d93025}
+.penmarks{color:#d93025}#pensum{color:#d93025}
+.sel>.ad,.sel>.fb{outline:3px solid #188038;outline-offset:-1px}.sel>.combo{color:#188038}.sel>.combo::before{content:'✓ '}
+.del>.ad,.del>.fb{opacity:.4;outline:3px solid #d93025;outline-offset:-1px}.del>.combo{color:#d93025;text-decoration:line-through}
+.pentools{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.pentools button,button.strike{padding:3px 9px;font-size:12px}
+.pennote{height:56px;margin-top:6px;font-family:Arial}
+.pensaid{font-size:13px;color:#d93025;margin:6px 0 0;white-space:pre-line}
+tr.struck td:nth-child(2){text-decoration:line-through;color:#9aa0a6}tr.struck td{opacity:.7}
 #warn{font-size:13px;color:#d93025;margin-top:8px}
 [hidden]{display:none!important}
 .fbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
@@ -120,7 +128,7 @@ A2 Distance	How we help couples stay together in Australia - without the heartbr
 </details>
 <label for="head">Headline</label><select id="head"></select>
 <label for="btn">Button</label><select id="btn"><option>Book Now</option><option>Learn More</option><option>Contact Us</option><option>Send Message</option><option>Apply Now</option><option>Call Now</option><option>Get Quote</option><option>Get Offer</option><option>Sign Up</option><option>Subscribe</option><option>Download</option><option>Shop Now</option><option>Order Now</option></select>
-<label for="pic">Image (stays on your computer)</label><input id="pic" type="file" accept="image/*">
+<label for="pic">Image or video (stays on your computer)</label><input id="pic" type="file" accept="image/*,video/*">
 <h2 style="margin-top:16px">Checks (primary text 125, headline 27)</h2>
 <p class="url" id="fsum"></p>
 <table id="fchk"></table>
@@ -139,9 +147,16 @@ A2 Distance	How we help couples stay together in Australia - without the heartbr
 <label for="sfile">Choose a file, or drop it anywhere in this tab</label><input id="sfile" type="file" accept=".json,.txt,.md,application/json">
 <label for="stext">Or paste it</label><textarea id="stext" placeholder='{ "spec": "cloud-ad-previewer/v1", ... }'></textarea>
 <div class="bar" style="margin-top:8px"><button id="sgo" class="on">Preview</button></div>
+<label for="smedia">Images and videos (optional): the folder your spec's files are in</label>
+<div class="paths"><div><span class="url">A whole folder</span><input id="smedia" type="file" webkitdirectory multiple aria-label="Choose a folder of images and videos"></div><div><span class="url">Or single files</span><input id="smfiles" type="file" multiple accept="image/*,video/*" aria-label="Choose image and video files"></div></div>
+<p class="url" id="smstat">Files stay on your computer. You can also drop them on this tab.</p>
 <ul id="serr" class="msgs bad"></ul>
 <ul id="swarn" class="msgs warn"></ul>
 <h2 style="margin-top:16px">Ad groups and ad sets</h2>
+<div id="pentools" hidden>
+<div class="bar"><button id="pen">✎ Red pen: off</button><button id="sdl">Download final spec (.json)</button><button id="sclr">Clear marks</button></div>
+<p class="url" id="pensum" role="status"></p>
+</div>
 <div id="tree"><p class="url">Load a spec to see its campaigns here.</p></div>
 </section>
 <section>
@@ -280,7 +295,7 @@ parse();
 
 // Meta: primary text shows about 125 characters before "See more"; headlines over 27 may be cut, and over 40 usually are
 const PRIMARY=125,HEAD=27,HEAD_CUT=40,OPTIONS=5;
-let rows=[],img='';
+let rows=[],img=null;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const clean=c=>(c||'').replace(/\s+/g,' ').trim();
 // finds markers in order (i, ii, iii or 1, 2, 3) so numbers inside sentences are ignored
@@ -362,18 +377,26 @@ function pick(){
 }
 const primary=(r,hook)=>[hook,r.body,r.close].filter(Boolean).join('\n\n');
 const CTAS=[...$('btn').options].map(o=>o.text);
-// Meta checks for one ad: rows for the check table, plus problems with the ad as a whole
+// red pen marks for the loaded spec: struck lines, deleted/selected combinations and comments, keyed by ad
+let pens={struck:{},combo:{},note:{}};
+// lines are keyed by field: h headline, d description (Google); k hook, t headline (Meta)
+const gone=(ad,f,i)=>!!ad.key&&!!pens.struck[ad.key+'|'+f+i];
+const live=(ad,f,xs)=>xs.filter((x,i)=>!gone(ad,f,i));
+// Meta checks for one ad: rows for the check table, plus problems with the ad as a whole.
+// A row is [label, text, count, max, reasons, soft, struck, field, index]
 function mChecks(r){
-  const rows=[],sum=[];
+  const rows=[],sum=[],hooks=live(r,'k',r.hooks),heads=live(r,'t',r.heads);
   r.hooks.forEach((h,i)=>{
     const n=[...primary(r,h)].length;
-    rows.push(['Hook '+ROMAN[i],h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true]);
+    rows.push(['Hook '+ROMAN[i],h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true,gone(r,'k',i),'k',i]);
   });
   r.heads.forEach((h,i)=>{
     const n=[...h].length;
-    rows.push(['Headline '+(i+1),h,n,HEAD,n>HEAD_CUT?['Cut off after '+HEAD_CUT]:n>HEAD?['May be cut off on mobile']:[],n<=HEAD_CUT]);
+    rows.push(['Headline '+(i+1),h,n,HEAD,n>HEAD_CUT?['Cut off after '+HEAD_CUT]:n>HEAD?['May be cut off on mobile']:[],n<=HEAD_CUT,gone(r,'t',i),'t',i]);
   });
-  const over=[['hooks',r.hooks],['headlines',r.heads]].filter(([,x])=>x.length>OPTIONS).map(([w])=>w);
+  if(r.key&&!hooks.length)sum.push('Every hook is struck out');
+  if(r.key&&!heads.length)sum.push('Every headline is struck out');
+  const over=[['hooks',hooks],['headlines',heads]].filter(([,x])=>x.length>OPTIONS).map(([w])=>w);
   if(over.length)sum.push('Meta accepts up to '+OPTIONS+' '+over.join(' and ')+' per ad');
   if(r.cta!==undefined&&!CTAS.includes(r.cta))sum.push('"'+r.cta+'" is not a Meta button. Use one of: '+CTAS.join(', '));
   return {rows,sum};
@@ -392,7 +415,8 @@ function refresh(){
   $('note').textContent=r&&r.note?'Notes: '+r.note:'';
   fdraw();
 }
-// one Meta feed card: o = {name, domain, cta, image}
+const isVideo=(name,type='')=>/^video\//.test(type)||/\.(mp4|mov|m4v|webm|ogv)([?#]|$)/i.test(name);
+// one Meta feed card: o = {name, domain, cta, media, missing}
 function fbCard(r,hook,head,o){
   const card=el('div','fb'),id=el('div','id'),who=el('div');
   who.append(el('div','nm',o.name),el('div','url','Sponsored'));
@@ -403,7 +427,10 @@ function fbCard(r,hook,head,o){
     more.onclick=()=>txt.textContent=full;
     txt.append(chars.slice(0,PRIMARY).join('').trimEnd(),more);
   }else txt.textContent=full;
-  const pic=el('div','img',o.image?'':'Your image');if(o.image)pic.style.backgroundImage='url("'+o.image.replace(/["\\]/g,'')+'")';
+  // o.media is {url, video}; o.missing names a file the spec refers to that hasn't been loaded
+  const m=o.media,pic=el('div','img',m?'':o.missing?'Not loaded: '+o.missing:'Your image');
+  if(m&&m.video){const v=el('video');v.src=m.url;v.controls=v.muted=v.loop=v.playsInline=true;v.preload='metadata';pic.append(v);}
+  else if(m)pic.style.backgroundImage='url("'+m.url.replace(/["\\]/g,'')+'")';
   const foot=el('div','foot'),left=el('div'),h=[...(head||'')];
   left.append(el('span','url',o.domain.replace(/^www\./i,'').toUpperCase()),el('b','',h.length>HEAD_CUT?h.slice(0,HEAD_CUT-1).join('').trimEnd()+'…':h.join('')));
   foot.append(left,el('span','cta',o.cta));
@@ -417,7 +444,7 @@ function fdraw(){
   // each hook (i, ii...) is paired with each headline (1, 2...) unless one headline is picked
   const heads=$('head').value==='all'?r.heads.map((h,i)=>i):[+$('head').value];
   r.hooks.forEach((hook,hi)=>(heads.length?heads:[-1]).forEach(n=>{
-    const card=fbCard(r,hook,r.heads[n],{name:$('biz').value,domain:host(),cta:$('btn').value,image:img});
+    const card=fbCard(r,hook,r.heads[n],{name:$('biz').value,domain:host(),cta:$('btn').value,media:img});
     $('ads').append(labelled('Hook '+ROMAN[hi]+(n>=0?' + Headline '+(n+1):''),card));
   }));
 }
@@ -426,7 +453,7 @@ function fdraw(){
   r[k]=k==='hooks'||k==='heads'?lines(v):v;refresh();
 });
 $('fsrc').oninput=fparse;$('angle').onchange=pick;$('head').onchange=$('btn').onchange=fdraw;
-$('pic').onchange=()=>{const f=$('pic').files[0];if(!f)return;if(img)URL.revokeObjectURL(img);img=URL.createObjectURL(f);fdraw();};
+$('pic').onchange=()=>{const f=$('pic').files[0];if(!f)return;if(img)URL.revokeObjectURL(img.url);img={url:URL.createObjectURL(f),video:isVideo(f.name,f.type)};fdraw();};
 const TABS={tg:'google',tf:'facebook',ts:'spec'};
 Object.keys(TABS).forEach(i=>$(i).onclick=()=>{
   Object.entries(TABS).forEach(([b,m])=>{$(m).hidden=b!==i;$(b).classList.toggle('on',b===i);});
@@ -447,6 +474,8 @@ function readSpec(text){
   const json=text.slice(a,b+1);
   try{return JSON.parse(json);}
   catch(e){
+    // Windows paths written with single backslashes (C:\Ads\a.jpg) are not valid JSON; double them and try again
+    try{return JSON.parse(json.replace(/\\(?=[^"\\/bfnrtu])/g,'\\\\'));}catch(x){}
     const p=/position (\d+)/.exec(e.message);
     if(!p)throw new Error('This is not valid JSON: '+e.message);
     const pre=json.slice(0,+p[1]).split('\n');
@@ -505,9 +534,9 @@ function validate(raw){
     return {name:name(g,gp,true,'Ad group '+(i+1)),ads:list(g.ads,gp+' ads').map((a,j)=>{
       const ap=gp+' › ad '+(j+1);
       if(!isObj(a)){err(ap,'should be an object { }');return null;}
-      known(a,['name','headlines','descriptions','finalUrl','path1','path2'],ap);
+      known(a,['name','headlines','descriptions','finalUrl','path1','path2','notes'],ap);
       return {name:name(a,ap,false,'Ad '+(j+1)),heads:texts(a.headlines,ap+' headline',3),descs:texts(a.descriptions,ap+' description',2),
-        finalUrl:text(a.finalUrl,ap+' finalUrl'),path1:text(a.path1,ap+' path1'),path2:text(a.path2,ap+' path2')};
+        finalUrl:text(a.finalUrl,ap+' finalUrl'),path1:text(a.path1,ap+' path1'),path2:text(a.path2,ap+' path2'),note:text(a.notes,ap+' notes')};
     }).filter(Boolean)};
   }).filter(Boolean)}));
   out.meta=camps(raw.meta,'Meta','adSets').map(({name:cn,c,cp})=>({name:cn,groups:list(c.adSets,cp+' adSets').map((s,i)=>{
@@ -517,10 +546,10 @@ function validate(raw){
     return {name:name(s,sp,true,'Ad set '+(i+1)),audience:text(s.audience,sp+' audience'),ads:list(s.ads,sp+' ads').map((a,j)=>{
       const ap=sp+' › '+(isObj(a)&&typeof a.name==='string'&&a.name.trim()?a.name.trim():'ad '+(j+1));
       if(!isObj(a)){err(ap,'should be an object { }');return null;}
-      known(a,['name','hooks','headlines','body','closing','cta','notes','image'],ap);
+      known(a,['name','hooks','headlines','body','closing','cta','notes','image','video'],ap);
       const cta=text(a.cta,ap+' cta');
       return {name:name(a,ap,true,'Ad '+(j+1)),hooks:texts(a.hooks,ap+' hook').map(x=>x.text),heads:texts(a.headlines,ap+' headline').map(x=>x.text),
-        body:text(a.body,ap+' body',true),close:text(a.closing,ap+' closing'),cta:cta||'Learn More',note:text(a.notes,ap+' notes'),image:/^https?:\/\//i.test(text(a.image,ap+' image'))?a.image.trim():''};
+        body:text(a.body,ap+' body',true),close:text(a.closing,ap+' closing'),cta:cta||'Learn More',note:text(a.notes,ap+' notes'),image:text(a.image,ap+' image'),video:text(a.video,ap+' video')};
     }).filter(Boolean)};
   }).filter(Boolean)}));
   return {model:out,errors,warnings};
@@ -539,24 +568,29 @@ function orders(items,slots){
   step(1,[]);
   return out;
 }
-const combos=ad=>ad.heads?(ad._c??={h:orders(ad.heads,3),d:orders(ad.descs,2)}):null;
-const total=(kind,ad)=>{if(kind==='meta')return Math.max(ad.hooks.length,1)*Math.max(ad.heads.length,1);const c=combos(ad);return c.h.length*c.d.length;};
+const combos=ad=>ad._c??={h:orders(live(ad,'h',ad.heads),3),d:orders(live(ad,'d',ad.descs),2)};
+// positions of the hooks and headlines of a Meta ad that are not struck out
+const mLive=ad=>({k:ad.hooks.map((x,i)=>i).filter(i=>!gone(ad,'k',i)),t:ad.heads.map((x,i)=>i).filter(i=>!gone(ad,'t',i))});
+const total=(kind,ad)=>{
+  if(kind==='meta'){const m=mLive(ad);return m.k.length*Math.max(m.t.length,1);}
+  const c=combos(ad);return c.h.length*c.d.length;
+};
 function gChecks(ad){
-  const rows=[],sum=[],seen=new Set();
-  [['H',ad.heads,'Headline',30],['D',ad.descs,'Description',90]].forEach(([k,xs,label,max])=>xs.forEach((x,i)=>{
-    const why=rules(k,x.text),id=x.text.toLowerCase();
-    if(seen.has(k+id))why.push('Duplicate');
-    seen.add(k+id);
-    rows.push([label+' '+(i+1)+(x.pin?' (pin '+x.pin+')':''),x.text,glen(x.text),max,why]);
+  const rows=[],sum=[],seen=new Set(),heads=live(ad,'h',ad.heads),descs=live(ad,'d',ad.descs);
+  [['H','h',ad.heads,'Headline',30],['D','d',ad.descs,'Description',90]].forEach(([k,f,xs,label,max])=>xs.forEach((x,i)=>{
+    const why=rules(k,x.text),id=k+x.text.toLowerCase(),off=gone(ad,f,i);
+    if(!off&&seen.has(id))why.push('Duplicate');
+    if(!off)seen.add(id);
+    rows.push([label+' '+(i+1)+(x.pin?' (pin '+x.pin+')':''),x.text,glen(x.text),max,why,false,off,f,i]);
   }));
   [ad.path1,ad.path2].forEach((v,i)=>{if(v)rows.push(['Path '+(i+1),v,glen(v),15,/\s/.test(v)?['No spaces in paths']:[]]);});
   if(ad.path2&&!ad.path1)sum.push('Path 2 needs a Path 1');
-  if(ad.heads.length<3||ad.heads.length>15)sum.push('Google needs 3 to 15 headlines (this ad has '+ad.heads.length+')');
-  if(ad.descs.length<2||ad.descs.length>4)sum.push('Google needs 2 to 4 descriptions (this ad has '+ad.descs.length+')');
+  if(heads.length<3||heads.length>15)sum.push('Google needs 3 to 15 headlines (this ad has '+heads.length+')');
+  if(descs.length<2||descs.length>4)sum.push('Google needs 2 to 4 descriptions (this ad has '+descs.length+')');
   return {rows,sum};
 }
-// red problems in an ad: over a hard limit, a policy flag, or an ad-level problem
-const problems=(kind,ad)=>{const c=kind==='meta'?mChecks(ad):gChecks(ad);return c.sum.length+c.rows.filter(([, , n,max,why,soft])=>!soft&&(n>max||why.length)).length;};
+// red problems in an ad: over a hard limit, a policy flag, or an ad-level problem (struck lines don't count)
+const problems=(kind,ad)=>{const c=kind==='meta'?mChecks(ad):gChecks(ad);return c.sum.length+c.rows.filter(([, , n,max,why,soft,off])=>!off&&!soft&&(n>max||why.length)).length;};
 const urlOf=ad=>{const h=ad.finalUrl?ad.finalUrl.replace(/^\w+:\/\//,'').split(/[/?#]/)[0]:'';return h||spec.website||host();};
 const bizName=()=>spec.business||$('biz').value;
 function gCard(hs,ds,ad){
@@ -566,22 +600,85 @@ function gCard(hs,ds,ad){
   card.append(el('div','sp','Sponsored'),id,el('div','hl',hs.map(x=>x.text).join(' | ')),el('div','ds',ds.map(x=>x.text).join(' ')));
   return card;
 }
+
+// Red pen. A combination's key uses the lines' original positions, so marks survive striking other lines.
+let pen=false,penKey='',fileBase='ad-spec',view=null;
+const gKey=(ad,hs,ds)=>ad.key+'|'+hs.map(x=>ad.heads.indexOf(x)).join('.')+'/'+ds.map(x=>ad.descs.indexOf(x)).join('.');
+const mKey=(ad,k,t)=>ad.key+'|'+k+'/'+t;
+const parts=(ad,key)=>key.slice(ad.key.length+1).split('/');
+const cut=(s,n)=>[...s].length>n?[...s].slice(0,n-1).join('').trimEnd()+'…':s;
+// a marked combination still counts only if none of its lines has been struck since
+function liveKey(kind,ad,key){
+  const [a,b]=parts(ad,key);
+  if(kind==='meta')return !gone(ad,'k',+a)&&(+b<0||!gone(ad,'t',+b));
+  return a.split('.').every(i=>!gone(ad,'h',+i))&&b.split('.').every(i=>!gone(ad,'d',+i));
+}
+function describe(kind,ad,key){
+  const [a,b]=parts(ad,key);
+  if(kind==='meta')return 'hook "'+cut(ad.hooks[+a],60)+'"'+(+b>=0?' + headline "'+ad.heads[+b]+'"':'');
+  return 'headlines "'+a.split('.').map(i=>ad.heads[+i].text).join(' | ')+'" + descriptions "'+b.split('.').map(i=>ad.descs[+i].text).join(' ')+'"';
+}
+const mine=(ad,o)=>Object.keys(o).filter(k=>k.startsWith(ad.key+'|'));
+// the ad's red pen marks as lines for its notes
+function review(kind,ad){
+  const out=[],name={h:'headline',d:'description',k:'hook',t:'headline'};
+  mine(ad,pens.struck).forEach(k=>{
+    const f=k[ad.key.length+1],i=+k.slice(ad.key.length+2),x=(f==='d'?ad.descs:f==='k'?ad.hooks:ad.heads)[i];
+    if(x!==undefined)out.push('Removed '+name[f]+': "'+(x.text??x)+'"');
+  });
+  mine(ad,pens.combo).filter(k=>liveKey(kind,ad,k)).sort((a,b)=>pens.combo[b].localeCompare(pens.combo[a])).forEach(k=>out.push((pens.combo[k]==='sel'?'Selected':'Deleted')+': '+describe(kind,ad,k)));
+  mine(ad,pens.note).filter(k=>pens.note[k].trim()&&liveKey(kind,ad,k)).forEach(k=>out.push('Comment on '+describe(kind,ad,k)+': '+pens.note[k].trim()));
+  return out;
+}
+const tally=ads=>{
+  const t={sel:0,del:0,struck:0,note:0};
+  ads.forEach(([kind,ad])=>{
+    mine(ad,pens.combo).filter(k=>liveKey(kind,ad,k)).forEach(k=>t[pens.combo[k]]++);
+    t.struck+=mine(ad,pens.struck).length;
+    t.note+=mine(ad,pens.note).filter(k=>pens.note[k].trim()&&liveKey(kind,ad,k)).length;
+  });
+  return t;
+};
+const tallyText=t=>[t.sel&&t.sel+' selected',t.del&&t.del+' deleted',t.struck&&t.struck+' struck line'+(t.struck>1?'s':''),t.note&&t.note+' comment'+(t.note>1?'s':'')].filter(Boolean).join(' · ');
+const allAds=()=>['google','meta'].flatMap(kind=>spec[kind].flatMap(c=>c.groups.flatMap(g=>g.ads.map(ad=>[kind,ad]))));
+const saveMarks=()=>{try{localStorage.setItem(penKey,JSON.stringify(pens));}catch(e){}};
+function counts(){
+  $('tree').querySelectorAll('.node').forEach(b=>b.upd());
+  const t=tallyText(tally(allAds()));
+  $('pensum').textContent=t?'Red pen: '+t+'. Saved in this browser.':pen?'Strike lines in the checks, or select, delete and comment on combinations.':'';
+}
+function penCard(label,card,key){
+  const w=labelled(label,card);
+  const state=()=>{w.classList.toggle('sel',pens.combo[key]==='sel');w.classList.toggle('del',pens.combo[key]==='del');};
+  state();
+  const said=pens.note[key];
+  if(pen){
+    const tools=el('div','pentools'),note=el('textarea','pennote');
+    const mark=(v,t)=>{const b=el('button','',t);b.onclick=()=>{if(pens.combo[key]===v)delete pens.combo[key];else pens.combo[key]=v;saveMarks();state();counts();};return b;};
+    note.placeholder='Comment on this combination';note.value=said||'';note.hidden=!said;note.setAttribute('aria-label','Comment on '+label);
+    note.oninput=()=>{if(note.value.trim())pens.note[key]=note.value;else delete pens.note[key];saveMarks();counts();};
+    const c=el('button','','✎ Comment');c.onclick=()=>{note.hidden=false;note.focus();};
+    tools.append(mark('sel','✓ Select'),mark('del','✕ Delete'),c);
+    w.append(tools,note);
+  }else if(said&&said.trim())w.append(el('p','pensaid','✎ '+said.trim()));
+  return w;
+}
 // combination cards for one ad, a page at a time
 function pager(kind,ad){
   const box=el('div'),bar=el('div','bar'),info=el('span','url'),grid=el('div',kind==='meta'?'fbs':'cards');
   const n=total(kind,ad),pages=Math.max(1,Math.ceil(n/PAGE));let page=0;
   const card=i=>{
     if(kind==='meta'){
-      const hi=Math.floor(i/Math.max(ad.heads.length,1)),n=i%Math.max(ad.heads.length,1);
-      return labelled('Hook '+ROMAN[hi]+(ad.heads.length?' + Headline '+(n+1):''),fbCard(ad,ad.hooks[hi]||'',ad.heads[n],{name:bizName(),domain:spec.website||host(),cta:ad.cta,image:ad.image}));
+      const m=mLive(ad),per=Math.max(m.t.length,1),k=m.k[Math.floor(i/per)],t=m.t.length?m.t[i%per]:-1;
+      return penCard('Hook '+ROMAN[k]+(t>=0?' + Headline '+(t+1):''),fbCard(ad,ad.hooks[k],ad.heads[t],{name:bizName(),domain:spec.website||host(),cta:ad.cta,...creative(ad)}),mKey(ad,k,t));
     }
     const c=combos(ad),hs=c.h[Math.floor(i/c.d.length)],ds=c.d[i%c.d.length];
-    return labelled('Headlines '+hs.map(x=>ad.heads.indexOf(x)+1).join(', ')+' · Descriptions '+ds.map(x=>ad.descs.indexOf(x)+1).join(', '),gCard(hs,ds,ad));
+    return penCard('Headlines '+hs.map(x=>ad.heads.indexOf(x)+1).join(', ')+' · Descriptions '+ds.map(x=>ad.descs.indexOf(x)+1).join(', '),gCard(hs,ds,ad),gKey(ad,hs,ds));
   };
   const go=p=>{
     page=(p+pages)%pages;
     const a=page*PAGE,b=Math.min(n,a+PAGE);
-    info.textContent=n?'Combinations '+(a+1)+'–'+b+' of '+n.toLocaleString():'No combinations: add text to this ad.';
+    info.textContent=n?'Combinations '+(a+1)+'–'+b+' of '+n.toLocaleString():'No combinations: add or restore text in this ad.';
     grid.replaceChildren();
     for(let i=a;i<b;i++)grid.append(card(i));
   };
@@ -591,6 +688,7 @@ function pager(kind,ad){
   return box;
 }
 function show(kind,g,camp){
+  view={kind,g,camp};
   const v=$('sview');v.replaceChildren();
   v.append(el('h2','',(kind==='meta'?'Meta › ':'Google › ')+camp+' › '+g.name));
   if(g.audience)v.append(el('p','url','Audience: '+g.audience));
@@ -599,42 +697,154 @@ function show(kind,g,camp){
     const art=el('article','spad'),c=kind==='meta'?mChecks(ad):gChecks(ad),bad=problems(kind,ad);
     art.append(el('h3','',ad.name+(bad?'':' ✓')));
     if(c.sum.length)art.append(el('p','url bad',c.sum.join('. ')+'.'));
-    const d=el('details');d.open=bad>0;d.append(el('summary','',bad?bad+' problem'+(bad>1?'s':'')+': show checks':'Show checks'));
-    const t=el('table');c.rows.forEach(x=>check(t,...x));d.append(t);
+    const cr=kind==='meta'&&creative(ad);
+    if(cr&&cr.missing)art.append(el('p','url warn',(ad.video?'Video':'Image')+' "'+(ad.video||ad.image)+'" is not loaded. Choose the folder it is in, under "Images and videos".'));
+    const d=el('details');d.open=bad>0||pen;d.append(el('summary','',bad?bad+' problem'+(bad>1?'s':'')+': show checks':'Show checks'));
+    const t=el('table');
+    c.rows.forEach(x=>{
+      check(t,...x);
+      const row=t.rows[t.rows.length-1],[, , , , , ,off,f,i]=x;
+      if(off)row.classList.add('struck');
+      if(pen&&f){
+        const b=el('button','strike',off?'↺ Restore':'✕ Strike');
+        b.onclick=()=>{const k=ad.key+'|'+f+i;if(pens.struck[k])delete pens.struck[k];else pens.struck[k]=1;delete ad._c;saveMarks();show(kind,g,camp);counts();};
+        row.insertCell().append(b);
+      }
+    });
+    d.append(t);
     if(ad.note)d.append(el('p','url','Notes: '+ad.note));
     art.append(d,pager(kind,ad));v.append(art);
   });
 }
 function tree(){
   const t=$('tree');t.replaceChildren();
-  const nodes=[];
-  [['google','Google','ad group'],['meta','Meta','ad set']].forEach(([kind,label,unit])=>spec[kind].forEach(c=>{
+  const nodes=[],was=t.dataset.on;
+  [['google','Google','ad group'],['meta','Meta','ad set']].forEach(([kind,label,unit])=>spec[kind].forEach((c,ci)=>{
     t.append(el('div','grp',label+' › '+c.name));
     if(!c.groups.length)t.append(el('p','url','No '+unit+'s.'));
-    c.groups.forEach(g=>{
-      const n=g.ads.reduce((s,a)=>s+total(kind,a),0),bad=g.ads.reduce((s,a)=>s+problems(kind,a),0);
-      const b=el('button','node');
-      b.append(el('span','',g.name),el('span','url',' '+g.ads.length+' ad'+(g.ads.length===1?'':'s')+' · '+n.toLocaleString()+' combinations'));
-      if(bad)b.append(el('span','bad',' · '+bad+' problem'+(bad>1?'s':'')));
-      b.onclick=()=>{t.querySelectorAll('.node').forEach(x=>x.classList.toggle('on',x===b));show(kind,g,c.name);};
-      t.append(b);nodes.push(b);
+    c.groups.forEach((g,gi)=>{
+      const b=el('button','node'),id=kind+ci+'.'+gi;
+      b.upd=()=>{
+        const n=g.ads.reduce((s,a)=>s+total(kind,a),0),bad=g.ads.reduce((s,a)=>s+problems(kind,a),0),m=tallyText(tally(g.ads.map(a=>[kind,a])));
+        b.replaceChildren(el('span','',g.name),el('span','url',' '+g.ads.length+' ad'+(g.ads.length===1?'':'s')+' · '+n.toLocaleString()+' combinations'));
+        if(bad)b.append(el('span','bad',' · '+bad+' problem'+(bad>1?'s':'')));
+        if(m)b.append(el('span','penmarks',' · '+m));
+      };
+      b.upd();
+      b.onclick=()=>{t.dataset.on=id;t.querySelectorAll('.node').forEach(x=>x.classList.toggle('on',x===b));show(kind,g,c.name);};
+      b.dataset.id=id;t.append(b);nodes.push(b);
     });
   }));
-  if(nodes.length)nodes[0].click();else $('sview').replaceChildren(el('p','url','No ad groups or ad sets in this file.'));
+  if(nodes.length)(nodes.find(b=>b.dataset.id===was)||nodes[0]).click();else $('sview').replaceChildren(el('p','url','No ad groups or ad sets in this file.'));
+}
+// the reviewed file: struck lines removed, every other mark written into the ad's notes
+function exportSpec(){
+  const out={spec:SPEC},put=(o,k,v)=>{if(v)o[k]=v;return o;};
+  put(out,'business',spec.business);put(out,'website',spec.website);
+  const notes=(kind,ad)=>{const r=review(kind,ad);return [ad.note,r.length?'Red pen review:\n- '+r.join('\n- '):''].filter(Boolean).join('\n\n');};
+  const item=x=>x.pin?{text:x.text,pin:x.pin}:x.text;
+  if(spec.google.length)out.google={campaigns:spec.google.map(c=>({name:c.name,adGroups:c.groups.map(g=>({name:g.name,ads:g.ads.map(ad=>{
+    const o={name:ad.name,headlines:live(ad,'h',ad.heads).map(item),descriptions:live(ad,'d',ad.descs).map(item)};
+    put(o,'finalUrl',ad.finalUrl);put(o,'path1',ad.path1);put(o,'path2',ad.path2);
+    return put(o,'notes',notes('google',ad));
+  })}))}))};
+  if(spec.meta.length)out.meta={campaigns:spec.meta.map(c=>({name:c.name,adSets:c.groups.map(g=>{
+    const s=put({name:g.name},'audience',g.audience);
+    s.ads=g.ads.map(ad=>{
+      const o={name:ad.name,hooks:live(ad,'k',ad.hooks),headlines:live(ad,'t',ad.heads),body:ad.body};
+      put(o,'closing',ad.close);put(o,'cta',ad.cta);put(o,'notes',notes('meta',ad));put(o,'image',ad.image);
+      return put(o,'video',ad.video);
+    });
+    return s;
+  })}))};
+  return out;
 }
 function loadSpec(text){
-  $('serr').replaceChildren();$('swarn').replaceChildren();$('tree').replaceChildren();$('sview').replaceChildren();spec=null;
+  $('serr').replaceChildren();$('swarn').replaceChildren();$('tree').replaceChildren();$('sview').replaceChildren();$('pentools').hidden=true;spec=null;
   const list=(box,items)=>items.forEach(x=>box.append(el('li','',x)));
-  let res;
-  try{res=validate(readSpec(text));}catch(e){list($('serr'),[e.message]);return;}
+  let raw,res;
+  try{raw=readSpec(text);res=validate(raw);}catch(e){list($('serr'),[e.message]);return;}
   list($('serr'),res.errors);list($('swarn'),res.warnings);
   if(res.errors.length)return;
-  spec=res.model;tree();
+  spec=res.model;
+  ['google','meta'].forEach(kind=>spec[kind].forEach((c,ci)=>c.groups.forEach((g,gi)=>g.ads.forEach((a,ai)=>a.key=kind+'|'+ci+'|'+gi+'|'+ai))));
+  // marks belong to this exact file, so a changed file starts clean
+  let h=5381;const s=JSON.stringify(raw);for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;
+  penKey='redpen:'+h.toString(36);pens={struck:{},combo:{},note:{}};
+  try{const m=JSON.parse(localStorage.getItem(penKey)||'null');if(m&&m.struck&&m.combo&&m.note)pens=m;}catch(e){}
+  $('pentools').hidden=false;delete $('tree').dataset.on;
+  tree();counts();mediaStatus();
 }
-$('sfile').onchange=()=>{const f=$('sfile').files[0];if(f)f.text().then(t=>{$('stext').value=t;loadSpec(t);});};
+// Images and videos the spec refers to by path or file name. A web page can't open paths on the computer,
+// so the person picks the folder (or drops the files) and each reference is matched to a file by its path.
+const media=new Map();
+const isMedia=f=>/^(image|video)\//.test(f.type)||/\.(jpe?g|png|gif|webp|avif|bmp|svg|mp4|mov|m4v|webm|ogv)$/i.test(f.name);
+// JSON turns a lone backslash in a Windows path into a control character ("C:\new" becomes "C:" + newline + "ew"), so undo that
+const norm=p=>{
+  p=p.replace(/\n/g,'/n').replace(/\t/g,'/t').replace(/\r/g,'/r').replace(/\f/g,'/f').replace(/\x08/g,'/b').replace(/^file:\/+/i,'');
+  try{p=decodeURIComponent(p);}catch(e){}
+  return p.replace(/\\/g,'/').replace(/\/+/g,'/').toLowerCase().split('/').filter(Boolean);
+};
+function addMedia(files){
+  let n=0;
+  [...files].filter(isMedia).forEach(f=>{
+    const k=norm(f.webkitRelativePath||f.name).join('/');
+    if(media.has(k))URL.revokeObjectURL(media.get(k).url);
+    media.set(k,{url:URL.createObjectURL(f),video:isVideo(f.name,f.type)});n++;
+  });
+  mediaStatus();
+  if(spec&&view)show(view.kind,view.g,view.camp);
+  return n;
+}
+// the loaded file whose path shares the longest ending with the reference (at least the file name)
+function resolve(ref){
+  if(/^(https?|data|blob):/i.test(ref))return {url:ref,video:isVideo(ref)};
+  const a=norm(ref);let best=null,most=0;
+  media.forEach((m,k)=>{const b=k.split('/');let n=0;while(n<a.length&&n<b.length&&a[a.length-1-n]===b[b.length-1-n])n++;if(n>most){most=n;best=m;}});
+  return best;
+}
+// what to show in an ad's image area: {media} when found, {missing} when the spec names a file that isn't loaded
+function creative(ad){
+  const ref=ad.video||ad.image;
+  if(!ref)return {};
+  const m=resolve(ref);
+  return m?{media:{url:m.url,video:ad.video?true:m.video}}:{missing:norm(ref).pop()||ref};
+}
+function mediaStatus(){
+  const refs=spec?spec.meta.flatMap(c=>c.groups.flatMap(g=>g.ads)).filter(a=>(a.video||a.image)&&!/^(https?|data|blob):/i.test(a.video||a.image)):[];
+  const found=refs.filter(a=>creative(a).media).length;
+  $('smstat').textContent=(media.size?media.size+' file'+(media.size>1?'s':'')+' loaded. ':'')+(refs.length?found+' of '+refs.length+' file reference'+(refs.length>1?'s':'')+' in the spec found.':'');
+  $('smstat').className=found<refs.length?'url warn':'url';
+}
+const readFile=f=>{fileBase=f.name.replace(/\.[^.]+$/,'').replace(/-reviewed$/,'')||'ad-spec';f.text().then(t=>{$('stext').value=t;loadSpec(t);});};
+$('sfile').onchange=()=>{const f=$('sfile').files[0];if(f)readFile(f);};
+$('smedia').onchange=$('smfiles').onchange=e=>addMedia(e.target.files);
 $('sgo').onclick=()=>loadSpec($('stext').value);
 $('spec').ondragover=e=>e.preventDefault();
-$('spec').ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)f.text().then(t=>{$('stext').value=t;loadSpec(t);});};
+// a dropped spec file is loaded; dropped images and videos are added to the media
+$('spec').ondrop=e=>{
+  e.preventDefault();
+  const fs=[...e.dataTransfer.files],f=fs.find(x=>!isMedia(x));
+  if(fs.some(isMedia))addMedia(fs);
+  if(f)readFile(f);
+};
+$('pen').onclick=()=>{
+  pen=!pen;$('pen').classList.toggle('on',pen);$('pen').textContent=pen?'✎ Red pen: on':'✎ Red pen: off';
+  $('spec').classList.toggle('penmode',pen);
+  if(view)show(view.kind,view.g,view.camp);
+  counts();
+};
+$('sdl').onclick=()=>{
+  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(exportSpec(),null,2)+'\n'],{type:'application/json'}));
+  a.download=fileBase+'-reviewed.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('sclr').onclick=()=>{
+  if(!confirm('Remove every red pen mark for this file?'))return;
+  pens={struck:{},combo:{},note:{}};try{localStorage.removeItem(penKey);}catch(e){}
+  allAds().forEach(([,ad])=>delete ad._c);
+  if(view)show(view.kind,view.g,view.camp);
+  counts();
+};
 </script>
 </body>
 </html>

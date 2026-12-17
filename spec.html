@@ -59,6 +59,7 @@ Follow every rule.
 8. Keep the source's grouping. Put each ad in the campaign and ad group (Google) or ad set (Meta) it belongs to. If the source has no grouping, use one campaign and one ad group or ad set, named after the product or offer.
 9. Google labels `H1`, `H2`, `H3` usually mean pinned positions. Write those headlines as `{"text": "...", "pin": 1}` (or 2, 3). Unlabelled or `H4`+ headlines are plain strings. Do the same for `D1`, `D2` (pin 1 or 2) only if the source says they are pinned.
 10. Include only the platforms in the source. Leave out `google` or `meta` if there are no ads for it.
+11. Copy image and video references exactly as the source gives them (link, file name or path), but write every backslash as a forward slash: `C:/Ads/a2.jpg`, not `C:\Ads\a2.jpg`. Never invent a file name.
 
 ## Structure
 
@@ -106,6 +107,7 @@ Follow every rule.
 | `finalUrl` | text | no | Landing page. Its domain is shown in the display URL |
 | `path1` | text | no | Display path, up to 15 characters, no spaces |
 | `path2` | text | no | Second display path, up to 15 characters. Only used with `path1` |
+| `notes` | text | no | Rationale or review notes. Not shown in the ad |
 
 ### Google limits checked
 
@@ -146,7 +148,10 @@ Follow every rule.
 | `closing` | text | no | Closing line of the primary text, shown after the body |
 | `cta` | text | no | Button. One of: `Book Now`, `Learn More`, `Contact Us`, `Send Message`, `Apply Now`, `Call Now`, `Get Quote`, `Get Offer`, `Sign Up`, `Subscribe`, `Download`, `Shop Now`, `Order Now`. Defaults to `Learn More` |
 | `notes` | text | no | Rationale or levers. Not shown in the ad |
-| `image` | text | no | `https://` link to the ad image |
+| `image` | text | no | The ad image: an `https://` link, or a file path or name such as `C:/Ads/creative/a2-distance.jpg` or `creative/a2-distance.jpg` |
+| `video` | text | no | The ad video (`.mp4`, `.mov`, `.webm`), as a link or file path like `image`. Shown instead of the image when both are given |
+
+Files on your computer: in the **Upload spec** tab, choose the folder they are in (or drop the files on the tab). Each path is matched to a loaded file by its name and folders, so `C:/Ads/creative/a2.jpg` finds `a2.jpg` inside a chosen `creative` folder. Files never leave your computer.
 
 The primary text is the hook, a blank line, the body, a blank line, then the closing line.
 
@@ -245,7 +250,8 @@ The primary text is the hook, a blank line, the body, a blank line, then the clo
                 "body": "We plan your partner visa with you and verify your proof before you lodge. MARA registered agents, MARN 1688088.",
                 "closing": "Book a free first chat and take a step towards life under one roof.",
                 "cta": "Book Now",
-                "notes": "Authority (MARN); Benefits (proof check, free chat)"
+                "notes": "Authority (MARN); Benefits (proof check, free chat)",
+                "image": "creative/a1-live-together.jpg"
               },
               {
                 "name": "A2 Distance",
@@ -260,7 +266,8 @@ The primary text is the hook, a blank line, the body, a blank line, then the clo
                 "body": "Video calls are not a life together. We help you plan a partner visa with that in mind. MARN 1688088.",
                 "closing": "Get your free first chat and plan for more time in the same place.",
                 "cta": "Book Now",
-                "notes": "Familiar language (video calls); Authority (MARN); Benefits (free chat)"
+                "notes": "Familiar language (video calls); Authority (MARN); Benefits (free chat)",
+                "video": "creative/a2-distance.mp4"
               }
             ]
           }
@@ -280,6 +287,7 @@ The primary text is the hook, a blank line, the body, a blank line, then the clo
 - Google ads have 3 to 15 headlines and 2 to 4 descriptions. Pins are 1 to 3 for headlines and 1 to 2 for descriptions.
 - Meta ads have a `name`, 1 to 5 `hooks`, 1 to 5 `headlines` and a `body`.
 - Every `cta` is one of the listed buttons.
+- Image and video paths use forward slashes and match the source.
 </script>
 <script>
 const src=document.getElementById('md').textContent.trim()+'\n';

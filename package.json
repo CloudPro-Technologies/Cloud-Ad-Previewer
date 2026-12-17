@@ -2,7 +2,7 @@
   "name": "cloud-ad-previewer",
   "private": true,
   "scripts": {
-    "test": "node tests/google.test.js && node tests/facebook.test.js && node tests/spec.test.js"
+    "test": "node tests/google.test.js && node tests/facebook.test.js && node tests/spec.test.js && node tests/redpen.test.js && node tests/media.test.js"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Google and Facebook Ad Previewer</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;padding:20px;background:#f1f3f4;color:#202124}
+main{max-width:1100px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+section{background:#fff;border-radius:12px;padding:16px}
+h1,h2{font-size:15px;margin:0 0 10px}
+h1{max-width:1100px;margin:0 auto 14px;font-size:20px}
+textarea,input,select{width:100%;padding:8px;border:1px solid #dadce0;border-radius:6px;font:13px Arial}
+textarea{height:210px;font-family:monospace}
+label{display:block;font-size:12px;color:#5f6368;margin:8px 0 3px}
+button{padding:7px 12px;border:1px solid #dadce0;border-radius:18px;background:#fff;cursor:pointer}
+button.on{background:#1a73e8;color:#fff;border-color:#1a73e8}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ad{border:1px solid #dadce0;border-radius:10px;padding:14px;max-width:652px;overflow-wrap:anywhere}
+.ad.mobile{max-width:380px}
+.sp{font-weight:bold;font-size:13px;margin-bottom:8px}
+.id{display:flex;gap:10px;align-items:center}
+.ico{width:28px;height:28px;border-radius:50%;background:#e8eaed;display:grid;place-items:center;font-size:13px}
+.nm{font-size:14px}.url{font-size:12px;color:#4d5156}
+.hl{color:#1a0dab;font-size:20px;line-height:1.3;margin:8px 0 4px}
+.ds{color:#474747;font-size:14px;line-height:1.55}
+.picks{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:12px}
+.picks.two{grid-template-columns:1fr 1fr}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{border-top:1px solid #eee;padding:5px 4px;vertical-align:top}
+.bad{color:#d93025;font-weight:bold}.warn{color:#b06000;font-weight:bold}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+td.why{font-size:12px;color:#5f6368}
+#warn{font-size:13px;color:#d93025;margin-top:8px}
+[hidden]{display:none!important}
+.fbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
+.fb{border:1px solid #dadce0;border-radius:8px;overflow:hidden;overflow-wrap:anywhere;font-size:14px}
+.fb .id,.txt{padding:10px 12px 0}.txt{white-space:pre-line;padding-bottom:10px;line-height:1.4}
+.more{border:0;padding:0;background:none;color:#65676b;font-size:14px}
+.img{aspect-ratio:1;background:#e4e6eb center/cover;display:grid;place-items:center;color:#65676b}
+.foot{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 12px;background:#f0f2f5}
+.foot b{display:block;font-size:15px}.cta{background:#e4e6eb;border-radius:6px;padding:8px 10px;font-weight:bold;font-size:13px;white-space:nowrap}
+</style>
+</head>
+<body>
+<h1>Ad Previewer</h1>
+<nav class="bar" style="max-width:1100px;margin:0 auto 14px"><button id="tg" class="on">Google</button><button id="tf">Facebook</button></nav>
+<section style="max-width:1100px;margin:0 auto 14px"><label for="biz">Business name</label><input id="biz" value="Your Business Name">
+<label for="dom">Website</label><input id="dom" value="www.example.com.au">
+<div class="paths"><div><label for="p1">Google path 1 (15 max)</label><input id="p1" value="partner-visa"></div><div><label for="p2">Google path 2 (15 max)</label><input id="p2" value=""></div></div>
+</section>
+<main id="google">
+<section>
+<h2>1. Paste your ad (one line each)</h2>
+<textarea id="src">H1: Partner Visa Help (17)
+H1: Partner Visa Help Australia (27)
+H2: Stop Putting Life On Hold (25)
+H2: Leave The Waiting Behind (24)
+H3: Book A Free First Chat (22)
+H3: Get Your Free First Chat (24)
+D1: You want a life together. We help you prove it on paper & choose the right pathway. (83)
+D2: MARA registered agents (MARN 1688088) check your proof before you lodge. No obligation. (87)</textarea>
+<div id="warn"></div>
+<h2 style="margin-top:16px">Checks (headline 30, description 90, path 15)</h2>
+<p class="url" id="gsum"></p>
+<table id="chk"></table>
+</section>
+<section>
+<h2>2. Preview</h2>
+<div class="bar">
+<button id="m" class="on">Mobile</button><button id="d">Desktop</button>
+<button id="shuf">Shuffle combination</button>
+</div>
+<div class="ad mobile" id="ad">
+<div class="sp">Sponsored</div>
+<div class="id"><div class="ico" id="ico"></div><div><div class="nm" id="nm"></div><div class="url" id="u"></div></div></div>
+<div class="hl" id="hl"></div>
+<div class="ds" id="ds"></div>
+</div>
+<label>Headlines shown</label><div class="picks" id="hp"></div>
+<label>Descriptions shown</label><div class="picks two" id="dp"></div>
+<p class="url">Approximation only. Google chooses the combination and may cut off or drop text.</p>
+</section>
+</main>
+<main id="facebook" hidden>
+<section>
+<h2>1. Paste your rows from the sheet</h2>
+<textarea id="fsrc">T1 Live together	i) Partner visa help for couples ready to stop putting life on hold and start life together in Australia.
+
+ii) Partner visa help for couples ready to leave the waiting behind and start life together in Australia.	1. Start Your Life Together In Australia
+
+2. Plan Your Life Under One Roof
+
+3. Ready to Live Together? Start Here	We plan your partner visa with you and verify your proof before you lodge. MARA registered agents, MARN 1688088.	Book a free first chat and take a step towards life under one roof.	Authority (MARN); Benefits (proof check, free chat)</textarea>
+<div id="fwarn" style="color:#d93025;font-size:13px"></div>
+<p class="url">Columns: angle, hooks i) ii), headlines 1. 2. 3., body, closing line, notes (not shown in ad).</p>
+<label for="angle">Angle</label><select id="angle"></select>
+<details open><summary style="margin-top:12px;cursor:pointer">Check what was read (edit to fix)</summary>
+<label for="e_hooks">Hooks, one per line</label><textarea id="e_hooks" style="height:90px"></textarea>
+<label for="e_heads">Headlines, one per line</label><textarea id="e_heads" style="height:70px"></textarea>
+<label for="e_body">Body</label><textarea id="e_body" style="height:60px"></textarea>
+<label for="e_close">Closing line</label><input id="e_close">
+<label for="e_note">Notes</label><input id="e_note">
+</details>
+<label for="head">Headline</label><select id="head"></select>
+<label for="btn">Button</label><select id="btn"><option>Book Now</option><option>Learn More</option><option>Contact Us</option><option>Send Message</option><option>Apply Now</option><option>Call Now</option><option>Get Quote</option><option>Get Offer</option><option>Sign Up</option><option>Subscribe</option><option>Download</option><option>Shop Now</option><option>Order Now</option></select>
+<label for="pic">Image (stays on your computer)</label><input id="pic" type="file" accept="image/*">
+<h2 style="margin-top:16px">Checks (primary text 125, headline 27)</h2>
+<p class="url" id="fsum"></p>
+<table id="fchk"></table>
+<p class="url" id="note"></p>
+</section>
+<section>
+<h2>2. Preview: one ad per hook</h2>
+<div class="fbs" id="ads"></div>
+<p class="url">Approximation only. Cut-off points vary by placement and screen.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let data={},sel={};
+const tidy=t=>t.replace(/\r/g,'').replace(/[\u00a0\u2007\u202f]/g,' ').replace(/[\u200b\ufeff]/g,'').replace(/\*\*|__/g,'');
+const host=()=>$('dom').value.trim().replace(/^\w+:\/\//,'').split(/[/?#]/)[0];
+// Google counts double-width characters (Chinese, Japanese, Korean) as two
+const glen=t=>[...t].reduce((n,c)=>n+(/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(c)?2:1),0);
+// one row of a check table: label, text, count/max, reasons
+function check(table,label,text,n,max,why=[],soft=false){
+  const r=table.insertRow();r.insertCell().textContent=label;r.insertCell().textContent=text;
+  const c=r.insertCell();c.textContent=n+'/'+max;
+  if(n>max)c.className=soft?'warn':'bad';
+  const w=r.insertCell();w.className='why';w.textContent=why.join('; ');
+}
+const COUNT='[(\\[]\\s*\\d{1,3}(?:\\s*\\/\\s*\\d{1,3})?\\s*(?:chars?|characters?)?\\s*[)\\]]';
+const LABEL='(headlines?|descriptions?|desc|hl|h|d)[ \\t]*#?[ \\t]*(\\d{1,2})[ \\t]*(?:'+COUNT+'[ \\t]*)?';
+const LINE='^[ \\t>*•|"\'-]*'+LABEL+'(?:[:|)\\]=,\\t.]|[-–—](?=\\s)|(?=[ \\t]|$))';
+// labels start a line, or follow a clear break mid-line (| ; tab, two spaces, end of a sentence),
+// so "We help with D1: forms" inside a description is left alone
+const LABEL_RE=new RegExp(LINE+'|(?<=[|;\\t]|[ \\t]{2}|[.!?)\\]"”][ \\t])'+LABEL+'(?:[:|=\\t]|[-–—](?=\\s))','gim');
+const IS_LINE=new RegExp(LINE,'i'),ONLY=new RegExp('^'+LABEL+'$','i');
+const TAIL=new RegExp('[ \\t]*(?:[-–—|,][ \\t]*)?(?:'+COUNT+'|\\d{1,3}[ \\t]*\\/[ \\t]*(?:30|90)|\\d{1,3}[ \\t]*(?:chars?|characters?))$','i');
+const unq=t=>{const m=/^(["“'])(.*)(["”'])$/.exec(t);return m&&(m[1]==="'")===(m[3]==="'")?(m[1]==='"'?m[2].replace(/""/g,'"'):m[2]):t;};
+const scrub=t=>{
+  t=t.trimEnd().replace(/[\t|][ \t]*\d{1,3}[ \t|]*$/,'').replace(/(["”])[ \t]*,[ \t]*\d{1,3}$/,'$1')
+    .replace(/\s+/g,' ').replace(/[\s|*•>,-]+$/,'').replace(TAIL,'').replace(/^[\s|:,=–—-]+/,'').trim();
+  t=unq(t);
+  // a bare number after the text is a count only if it matches the length ("Open 24" stays)
+  const m=/^(.*?)[ \t]*(?:[-–—,][ \t]*)?(\d{1,3})$/.exec(t);
+  if(m&&m[1]&&+m[2]===[...unq(m[1])].length)t=unq(m[1]);
+  return t.trim();
+};
+// a sheet or Ads Editor export: a header row of labels (Headline 1, Headline 2...) with the text in the rows below
+function wide(src){
+  const ls=src.split('\n').filter(l=>l.trim());
+  if(ls.length<2)return null;
+  const d=ls[0].includes('\t')?'\t':ls[0].includes('|')?'|':',';
+  const cells=l=>d===','?[...l.matchAll(/(?:^|,)[ \t]*("(?:[^"]|"")*"|[^,]*)/g)].map(m=>m[1]):l.replace(/^\s*\||\|\s*$/g,'').split(d);
+  const head=cells(ls[0]).map(c=>c.trim());
+  if(head.filter(c=>ONLY.test(c)).length<2)return null;
+  return ls.slice(1).flatMap(l=>{const c=cells(l);return head.map((h,i)=>ONLY.test(h)&&c[i]&&c[i].trim()?h+': '+c[i]:'');}).filter(Boolean).join('\n');
+}
+// "Headlines" / "Descriptions" headings with a list under each
+function sections(src){
+  let sec='',n=0;
+  return src.split('\n').map(l=>{
+    const h=/^[ \t>#*•|-]*(headlines?|descriptions?)[ \t]*(?:\(\d+\))?[ \t]*(?::(.*))?$/i.exec(l);
+    if(h){sec=h[1][0].toUpperCase();n=0;l=h[2]||'';}
+    if(!sec||!l.trim()||IS_LINE.test(l))return l;
+    return sec+(n++%(sec==='H'?3:2)+1)+': '+l.replace(/^[ \t>*•|-]*(?:\d{1,2}[.):][ \t]*)?/,'');
+  }).join('\n');
+}
+function parse(){
+  data={};
+  let src=tidy($('src').value).replace(/<br\s*\/?>/gi,' ').replace(/^[ \t]*\|?[ \t:|-]{5,}$/gm,'');
+  src=wide(src)??sections(src);
+  const hits=[...src.matchAll(LABEL_RE)];
+  const add=(k,t)=>{t=scrub(t);if(t)(data[k]??=[]).push(t);};
+  hits.forEach((m,i)=>{
+    const end=i+1<hits.length?hits[i+1].index:src.length;
+    add((m[1]||m[3])[0].toUpperCase()+ +(m[2]||m[4]),src.slice(m.index+m[0].length,end));
+  });
+  let warn='';
+  if(!hits.length){
+    let h=0,d=0;
+    src.split('\n').map(scrub).filter(Boolean).forEach(t=>add(glen(t)<=40?'H'+(h++%3+1):'D'+(d++%2+1),t));
+    if(h||d)warn='No H1/D1 labels found, so lines were sorted by length. Please check.';
+  }else{
+    const lead=scrub(src.slice(0,hits[0].index));
+    if(lead&&!/^(?:(?:type|label|field|asset|text|copy|chars?|characters|count|length|limit|position)\b[\s|,]*)+$/i.test(lead))warn='Ignored text before the first label: '+lead;
+  }
+  $('warn').textContent=warn;
+  build();
+}
+// Google editorial rules that commonly get text disapproved
+function rules(k,t){
+  const out=[],h=k[0]==='H';
+  if(h&&t.includes('!'))out.push('No ! in headlines');
+  if(!h&&(t.match(/!/g)||[]).length>1)out.push('Only one ! per description');
+  if(/[!?]{2,}/.test(t))out.push('Repeated punctuation');
+  const caps=t.replace(/[^A-Za-z]/g,'');
+  if(/\b(?:FREE|NOW|SALE|BEST|NEW|CALL|BUY|SAVE|TODAY|OFF|CLICK|HURRY)\b/.test(t)||(caps.length>=10&&caps.replace(/[^A-Z]/g,'').length>caps.length/2))out.push('Too many capitals');
+  if(/\p{Extended_Pictographic}/u.test(t))out.push('No emoji');
+  if(/[★☆✓✔✗✘➤►▶•♥❤]/.test(t))out.push('Symbol not allowed');
+  if(/(?:\+?\d[\s().-]?){8,}/.test(t))out.push('Put phone numbers in a call asset');
+  if(/\bclick here\b/i.test(t))out.push('"Click here" is not allowed');
+  return out;
+}
+function keys(t){return Object.keys(data).filter(k=>k[0]===t).sort((a,b)=>a.slice(1)-b.slice(1));}
+function build(){
+  $('chk').replaceChildren();
+  const seen=new Set(),count={H:0,D:0};
+  [...keys('H'),...keys('D')].forEach(k=>data[k].forEach(t=>{
+    const why=rules(k,t),id=k[0]+t.toLowerCase();
+    if(seen.has(id))why.push('Duplicate');
+    seen.add(id);count[k[0]]++;
+    check($('chk'),k,t,glen(t),k[0]==='H'?30:90,why);
+  }));
+  ['p1','p2'].forEach((p,i)=>{const v=$(p).value.trim();if(v)check($('chk'),'Path '+(i+1),v,glen(v),15,/\s/.test(v)?['No spaces in paths']:[]);});
+  const ok=count.H>=3&&count.H<=15&&count.D>=2&&count.D<=4;
+  $('gsum').textContent='Headlines: '+count.H+' (Google needs 3 to 15) · Descriptions: '+count.D+' (2 to 4)';
+  $('gsum').className=ok?'url':'url bad';
+  [['hp','H',3],['dp','D',2]].forEach(([box,t,limit])=>{
+    $(box).replaceChildren();
+    keys(t).slice(0,limit).forEach(k=>{
+      const s=document.createElement('select');s.dataset.k=k;s.setAttribute('aria-label',k);
+      data[k].forEach((v,i)=>s.add(new Option(k+': '+v,i)));
+      if(sel[k]<data[k].length)s.value=sel[k];
+      s.onchange=draw;$(box).append(s);
+    });
+  });
+  draw();
+}
+function draw(){
+  const get=box=>[...$(box).children].map(s=>{sel[s.dataset.k]=+s.value;return data[s.dataset.k][s.value];});
+  $('hl').textContent=get('hp').join(' | ');
+  $('ds').textContent=get('dp').join(' ');
+  $('nm').textContent=$('biz').value;
+  $('u').textContent=[host(),$('p1').value.trim(),$('p2').value.trim()].filter(Boolean).join(' › ');
+  $('ico').textContent=$('biz').value.trim().charAt(0).toUpperCase();
+}
+$('src').oninput=parse;$('biz').oninput=$('dom').oninput=()=>{draw();fdraw();};$('p1').oninput=$('p2').oninput=build;
+$('shuf').onclick=()=>{document.querySelectorAll('#google select').forEach(s=>s.selectedIndex=Math.random()*s.length|0);draw();};
+['m','d'].forEach(i=>$(i).onclick=()=>{
+  $('m').classList.toggle('on',i==='m');$('d').classList.toggle('on',i==='d');
+  $('ad').classList.toggle('mobile',i==='m');
+});
+parse();
+
+// Meta: primary text shows about 125 characters before "See more"; headlines over 27 may be cut, and over 40 usually are
+const PRIMARY=125,HEAD=27,HEAD_CUT=40,OPTIONS=5;
+let rows=[],img='';
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+const clean=c=>(c||'').trim().replace(/^[|"“\s]+|[|"”\s]+$/g,'').replace(/""/g,'"').replace(/[ \t]*\n\s*/g,' ').trim();
+const SEP=/\t|\n+| {3,}|\s*\|\s*/;
+// finds markers in order (i, ii, iii or 1, 2, 3) so numbers inside sentences are ignored
+function marks(text,labels,from){
+  const out=[];
+  for(const label of labels){
+    const re=new RegExp('(^|[\\s|"(])(?:'+label+')(?=\\s*\\S)','ig');re.lastIndex=from;
+    const m=re.exec(text);if(!m)break;
+    out.push({start:m.index+m[1].length,end:re.lastIndex});from=re.lastIndex;
+  }
+  return out;
+}
+const HOOKS=['i','ii','iii','iv','v'].map((r,n)=>r+'\\s?[).:]|(?:hook|primary text)\\s*'+(n+1)+'\\s*[:).-]');
+const HEADS=[1,2,3,4,5].map(n=>n+'\\s?[).](?!\\d)|headline\\s*'+n+'\\s*[:).-]');
+const CTA=/^(book|get|start|call|message|contact|click|tap|learn|claim|schedule|send|speak|chat|enquire|apply|take|find)\b/i;
+const NOTE=/^(authority|benefits?|urgency|scarcity|social proof|trust|proof|lever|emotion)\b.*[(;:]/i;
+const slices=(t,m,end)=>m.map((x,i)=>clean(t.slice(x.end,i+1<m.length?m[i+1].start:end))).filter(Boolean);
+const lines=c=>(c||'').split(/\n+/).map(clean).filter(Boolean);
+// splits one cell into its options: by the preferred markers, then the other kind, then one per line (bullets dropped)
+function items(cell,order){
+  for(const labels of order){const m=marks(cell,labels,0);if(m.length)return slices(cell,m,cell.length);}
+  return lines(cell.replace(/^[ \t]*(?:[-*•▪◦]|\d{1,2}[.)])[ \t]+/gm,''));
+}
+const ROW=/^[ \t"|>*•-]*T\s?\d{1,2}\b/i;
+// splits a sheet paste into rows of cells; quoted cells may hold tabs and new lines ("" is a quote)
+function records(src){
+  const out=[],quoted=/(?:^|\t)"[^"\t]*\n/.test(src);
+  let row=[''],q=false,start=0;
+  const push=i=>{if(row.join('').trim())out.push({cells:row,raw:src.slice(start,i)});row=[''];start=i+1;};
+  for(let i=0;i<src.length;i++){
+    const ch=src[i],c=row.length-1;
+    if(q){
+      if(ch!=='"')row[c]+=ch;
+      else if(src[i+1]==='"'){row[c]+='"';i++;}
+      else if(i+1>=src.length||/[\t\n]/.test(src[i+1]))q=false;
+      else row[c]+=ch;
+      continue;
+    }
+    if(ch==='"'&&!row[c].trim()){q=true;row[c]='';}
+    else if(ch==='\t')row.push('');
+    else if(ch==='\n'&&(row.length>=6||(quoted&&row.length>1)||ROW.test(src.slice(i+1,i+12))))push(i);
+    else row[c]+=ch;
+  }
+  push(src.length);
+  return out;
+}
+// a header row tells us which column is which
+const COLS=[['angle',/angle|theme|concept/],['hooks',/hook|primary|opening/],['heads',/headline|title/],['body',/body|main|copy|description/],['close',/clos|cta|call to action|sign.?off/],['note',/note|lever|why|rationale|comment/]];
+function header(cells){
+  const map={};
+  cells.forEach((c,i)=>{c=c.trim().toLowerCase();if(c.length>40)return;const f=COLS.find(([k,re])=>!(k in map)&&re.test(c));if(f)map[f[0]]=i;});
+  return Object.keys(map).length>=3?map:null;
+}
+const fromCells=(c,map)=>{
+  const g=k=>c[map[k]]??'';
+  return {angle:clean(g('angle')),hooks:items(g('hooks'),[HOOKS,HEADS]),heads:items(g('heads'),[HEADS,HOOKS]),body:clean(g('body')),close:clean(g('close')),note:clean(g('note'))};
+};
+const SECT=/^[ \t]*(hooks?|primary texts?|headlines?|body|main text|clos(?:ing|e)(?: line)?|cta|notes?)[ \t]*:[ \t]*/gim;
+function parseRow(chunk){
+  // labelled blocks: "Hooks:", "Headlines:", "Body:", "Closing line:", "Notes:"
+  const secs=[...chunk.matchAll(SECT)];
+  if(secs.length>=2){
+    const r={angle:clean(chunk.slice(0,secs[0].index)),hooks:[],heads:[],body:'',close:'',note:''};
+    secs.forEach((m,i)=>{
+      const t=chunk.slice(m.index+m[0].length,i+1<secs.length?secs[i+1].index:chunk.length),w=m[1].toLowerCase();
+      if(/^(hook|primary)/.test(w))r.hooks=items(t,[HOOKS,HEADS]);
+      else if(w.startsWith('headline'))r.heads=items(t,[HEADS,HOOKS]);
+      else if(/^(clos|cta)/.test(w))r.close=clean(t);
+      else if(w.startsWith('note'))r.note=clean(t);
+      else r.body=clean(t);
+    });
+    return r;
+  }
+  const hm=marks(chunk,HOOKS,0),nm=marks(chunk,HEADS,hm.length?hm[hm.length-1].end:0);
+  const cells=chunk.split(/\t|\s*\|\s*/).map(c=>c.trim()).filter(Boolean);
+  if(!hm.length&&!nm.length){
+    const c=cells.length>2?cells:chunk.split(/\n\s*\n/).map(c=>c.trim()).filter(Boolean);
+    return {angle:clean(c[0]),hooks:lines(c[1]),heads:lines(c[2]),body:clean(c[3]),close:clean(c[4]),note:clean(c[5])};
+  }
+  let angle=clean(chunk.slice(0,(hm[0]||nm[0]).start)),hooks=slices(chunk,hm,nm.length?nm[0].start:chunk.length);
+  let heads=slices(chunk,nm.slice(0,-1),nm.length?nm[nm.length-1].start:0),rest=[];
+  if(nm.length){
+    let tail=chunk.slice(nm[nm.length-1].end).replace(/^[\s|"]+/,'');
+    let cut=tail.search(SEP);
+    if((cut<0?tail.length:cut)>45){const m=/\s(?=(?:We|Our|At|MARA|Let|With)\b)/.exec(tail);if(m)cut=m.index;}
+    if(cut>=0){rest=tail.slice(cut).split(SEP).map(clean).filter(Boolean);tail=tail.slice(0,cut);}
+    heads.push(clean(tail));
+  }else if(cells.length>2){
+    const last=hooks.pop()||'',cut=last.indexOf('\t');hooks.push(clean(cut<0?last:last.slice(0,cut)));
+    heads=lines(cells[2]);rest=cells.slice(3).map(clean);
+  }
+  let body='',close='',note='';
+  const tabbed=(chunk.slice(nm.length?nm[nm.length-1].end:0).match(/\t/g)||[]).length;
+  if(tabbed>=3&&rest.length>=2){[body,close,note='']=rest;}
+  else{
+    const notes=rest.filter(x=>NOTE.test(x));
+    let parts=rest.filter(x=>!notes.includes(x)).join(' ').split(/(?<=[.!?])\s+/).filter(Boolean);
+    const n=parts.findIndex(x=>NOTE.test(x)||(x.includes(';')&&x.includes('(')));
+    if(n>=0)notes.push(parts.splice(n).join(' '));
+    let c=-1;parts.forEach((x,i)=>{if(CTA.test(x))c=i;});
+    if(c>=0)close=parts.splice(c,1)[0];
+    body=parts.join(' ');note=notes.join(' ');
+  }
+  return {angle,hooks,heads,body,close,note};
+}
+function fparse(){
+  const src=tidy($('fsrc').value).replace(/^[ \t]*\|?[ \t:|-]{5,}$/gm,'')
+    // markdown table rows become sheet rows; <br> inside a cell is a new line
+    .replace(/^[ \t]*\|(.*?)\|?[ \t]*$/gm,(_,r)=>r.split('|').map(c=>{c=c.trim();return /<br\s*\/?>/i.test(c)?'"'+c.replace(/"/g,'""').replace(/\s*<br\s*\/?>\s*/gi,'\n')+'"':c;}).join('\t'));
+  const recs=records(src);
+  let map=recs.length?header(recs[0].cells):null;
+  if(map)recs.shift();
+  map=map||{angle:0,hooks:1,heads:2,body:3,close:4,note:5};
+  rows=recs.map(r=>r.cells.length>=4?fromCells(r.cells,map):parseRow(r.raw));
+  const weak=rows.filter(r=>!r.hooks.length||!r.heads.length||!r.body);
+  $('fwarn').textContent=weak.length?'Some parts could not be read. Fix them in the boxes below.':'';
+  $('angle').replaceChildren(...rows.map((r,i)=>new Option(r.angle||'Row '+(i+1),i)));
+  pick();
+}
+function fill(){
+  const r=rows[$('angle').value]||{hooks:[],heads:[]};
+  $('e_hooks').value=r.hooks.join('\n');$('e_heads').value=r.heads.join('\n');
+  ['body','close','note'].forEach(k=>$('e_'+k).value=r[k]||'');
+}
+function pick(){
+  fill();refresh();
+}
+const primary=(r,hook)=>[hook,r.body,r.close].filter(Boolean).join('\n\n');
+function refresh(){
+  const r=rows[$('angle').value];
+  $('head').replaceChildren(...(r?r.heads:[]).map((h,i)=>new Option(h,i)));
+  $('fchk').replaceChildren();$('fsum').textContent='';
+  if(r){
+    r.hooks.forEach((h,i)=>{
+      const n=[...primary(r,h)].length;
+      check($('fchk'),'Primary text '+(i+1),h,n,PRIMARY,n>PRIMARY?['Hook + body + closing line: cut off with "See more" after '+PRIMARY]:[],true);
+    });
+    r.heads.forEach((h,i)=>{
+      const n=[...h].length;
+      check($('fchk'),'Headline '+(i+1),h,n,HEAD,n>HEAD_CUT?['Cut off after '+HEAD_CUT]:n>HEAD?['May be cut off on mobile']:[],n<=HEAD_CUT);
+    });
+    const over=[['primary texts',r.hooks],['headlines',r.heads]].filter(([,x])=>x.length>OPTIONS).map(([w])=>w);
+    if(over.length){$('fsum').textContent='Meta accepts up to '+OPTIONS+' '+over.join(' and ')+' per ad.';$('fsum').className='url bad';}
+  }
+  $('note').textContent=r&&r.note?'Notes: '+r.note:'';
+  fdraw();
+}
+function fdraw(){
+  const r=rows[$('angle').value];$('ads').replaceChildren();
+  if(!r)return;
+  r.hooks.forEach(hook=>{
+    const card=el('div','fb'),id=el('div','id'),who=el('div');
+    who.append(el('div','nm',$('biz').value),el('div','url','Sponsored'));
+    id.append(el('div','ico',$('biz').value.trim().charAt(0).toUpperCase()),who);
+    const full=primary(r,hook),chars=[...full],txt=el('div','txt');
+    if(chars.length>PRIMARY){
+      const more=el('button','more','... See more');
+      more.onclick=()=>txt.textContent=full;
+      txt.append(chars.slice(0,PRIMARY).join('').trimEnd(),more);
+    }else txt.textContent=full;
+    const pic=el('div','img',img?'':'Your image');if(img)pic.style.backgroundImage='url('+img+')';
+    const foot=el('div','foot'),left=el('div'),head=[...(r.heads[$('head').value]||'')];
+    left.append(el('span','url',host().replace(/^www\./i,'').toUpperCase()),el('b','',head.length>HEAD_CUT?head.slice(0,HEAD_CUT-1).join('').trimEnd()+'…':head.join('')));
+    foot.append(left,el('span','cta',$('btn').value));
+    card.append(id,txt,pic,foot);$('ads').append(card);
+  });
+}
+['hooks','heads','body','close','note'].forEach(k=>$('e_'+k).oninput=()=>{
+  const r=rows[$('angle').value],v=$('e_'+k).value;if(!r)return;
+  r[k]=k==='hooks'||k==='heads'?lines(v):v;refresh();
+});
+$('fsrc').oninput=fparse;$('angle').onchange=pick;$('head').onchange=$('btn').onchange=fdraw;
+$('pic').onchange=()=>{const f=$('pic').files[0];if(!f)return;if(img)URL.revokeObjectURL(img);img=URL.createObjectURL(f);fdraw();};
+['tg','tf'].forEach(i=>$(i).onclick=()=>{
+  const fb=i==='tf';$('facebook').hidden=!fb;$('google').hidden=fb;
+  $('tf').classList.toggle('on',fb);$('tg').classList.toggle('on',!fb);fdraw();
+});
+fparse();
+</script>
+</body>
+</html>

@@ -109,8 +109,8 @@ Preview every Google ad group and Meta ad set in one file, with every combinatio
 The spec is JSON: `google → campaigns → adGroups → ads` and `meta → campaigns → adSets → ads`. Google headlines can be pinned with `{"text": "...", "pin": 1}`. The spec page has field tables, limits, rules for the LLM and a full example, which you can download as `example-spec.json` and load to try it out.
 
 What you get:
-- **A list of every ad group and ad set**, with its number of ads, combinations and problems.
-- **On-demand previews.** Nothing renders until you click a group. Combinations show 12 at a time, with Prev, Next and Random page, so a 15-headline ad (32,760 combinations) stays fast.
+- **The whole spec on one page.** The list goes campaign › ad group or ad set › ad, with combinations and problems on each. Every level has a checkbox: turn a single ad (e.g. *A2 Distance*) on or off, or a whole ad group, ad set or campaign. Half-ticked boxes show partial selections, **All** and **None** switch everything, and clicking a name jumps to it. Every ad you turn on is previewed, stacked by group. Each group can be collapsed, and your choice is remembered for that file.
+- **Paged combinations.** Each ad shows 12 combinations at a time (or 48, 120, or up to 500 with **Cards per ad**), with Prev, Next and Random page, so a 15-headline ad (32,760 combinations) stays fast. Each ad keeps its page while you edit.
 - **Google combinations** follow pinning: every order of 3 different headlines and 2 descriptions, with pinned items only in their position. **Meta combinations** pair every hook with every headline.
 - **The same checks** as the other tabs for each ad, plus Meta's button list and Google's headline and description counts.
 - **Your own images and videos.** Meta ads can name an `image` or `video` by link or by a path on your computer (e.g. `C:/Ads/creative/a2.mp4`). Choose that folder under **Images and videos**, or drop the files on the tab, and each path is matched to its file by name and folders. Unmatched files are listed. Files never leave your computer; you'll need to choose the folder again after reloading the page.
@@ -120,11 +120,17 @@ What you get:
 
 Turn on **✎ Red pen** to review the whole file, then download the final version.
 
-- **Strike a line:** **✕ Strike** next to a headline, description or hook removes it, along with every combination that uses it. **↺ Restore** brings it back.
+- **Edit any line:** **✎ Edit** opens it in place. You can edit Google headlines, descriptions and paths, and Meta hooks, headlines, body and closing line. The character count updates as you type; press **Save** (or Enter) and the checks, combinations and previews update straight away. Edited lines show the original underneath, with **↺ Undo edit**.
+- **Remove a line:** **Remove line** in the editor (or saving it empty) removes a headline, description or hook, along with every combination that uses it. **↺ Restore** brings it back. The body can't be emptied.
 - **Mark a combination:** **✓ Select** or **✕ Delete** it, or add a **✎ Comment**.
-- **Track progress:** each ad group and ad set shows its marks, and a summary sits above the list.
-- **Keep your work:** marks are saved in this browser for that exact file, so a refresh doesn't lose them. **Clear marks** starts again.
-- **Download final spec (.json)** gives the same spec with struck lines removed. Selections, deletions and comments are written into each ad's `notes` as a "Red pen review" list, so whoever builds the campaign sees them. Google and Meta can't block a single combination inside an ad, so these are notes rather than structural changes.
+- **Track progress:** each ad group and ad set shows its marks and edits, and a summary sits above the list.
+- **Keep your work:** edits and marks are saved in this browser for that exact file, so a refresh doesn't lose them. **Clear marks** undoes everything.
+- **Download final spec (.json)** gives the spec with your edits built in and removed lines taken out. Each ad's `notes` gets a "Red pen review" list covering:
+  - every edit, as `"old" → "new"`
+  - removals
+  - selections, deletions and comments
+
+  So whoever builds the campaign sees exactly what changed. Google and Meta can't block a single combination inside an ad, so selections and deletions are notes rather than structural changes.
 
 ## Accuracy
 
